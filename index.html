@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0A0D12">
+<title>聪明钱监控</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='7' fill='%235B8DEF'/%3E%3Cpath d='M4.5 16a7.5 7.5 0 0 1 15 0M8 16a4 4 0 0 1 8 0' stroke='%23fff' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='16' r='1.8' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+/* 设计令牌（docs/v2-spec.md 第 4 节） */
+:root{--bg:#0B0E11;--s1:#181A20;--s2:#1E2329;--in:#2B3139;--line:#2B3139;--t1:#EAECEF;--t2:#B7BDC6;--t3:#848E9C;--y:#F0B90B;
+  --up:#0ECB81;--dn:#F6465D;--upb:rgba(14,203,129,.12);--dnb:rgba(246,70,93,.12);--acc:#5B8DEF;--accb:rgba(91,141,239,.14);--warn:#F5A524;--warnb:rgba(245,165,36,.13);--gold:#E3B046;--goldb:rgba(227,176,70,.13);
+  --stk:#7C8CFF;--idx:#B07CFF;--cmd:#E3B046;--etf:#4FB6C9;--hi:inset 0 1px 0 rgba(255,255,255,.04);--r1:6px;--r2:12px;--r3:16px;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}[hidden]{display:none!important}i,em{font-style:normal}html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--t1);font:400 13px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;color:inherit}
+.n{font-variant-numeric:tabular-nums}.up{color:var(--up)}.dn{color:var(--dn)}.t2{color:var(--t2)}.t3{color:var(--t3)}.mono{font-family:var(--mono);font-size:12px}
+/* 顶栏 */
+header{position:sticky;top:0;z-index:20;background:rgba(10,13,18,.86);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line)}
+.hin{max-width:1120px;margin:0 auto;display:flex;align-items:center;gap:20px;padding:0 20px;height:56px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:650;font-size:15px;white-space:nowrap;letter-spacing:.2px}.brand svg{flex:none}
+nav{display:flex;gap:2px;height:100%}
+nav button{position:relative;background:none;border:0;color:var(--t3);font-size:13px;font-weight:500;padding:0 12px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px}
+nav button svg{display:none}nav button:hover{color:var(--t2)}
+nav button.on{color:var(--t1)}nav button.on:after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;border-radius:2px;background:var(--acc)}
+#fresh{margin-left:auto;font-size:12px;color:var(--t3);white-space:nowrap;display:flex;align-items:center;gap:6px}#fresh i{width:6px;height:6px;border-radius:50%;background:var(--up)}
+#fresh.old{color:var(--warn)}#fresh.old i{background:var(--warn)}
+.gear{background:var(--s1);border:1px solid var(--line);color:var(--t2);border-radius:var(--r1);width:30px;height:30px;cursor:pointer;display:grid;place-items:center}.gear:hover{color:var(--t1)}
+main{max-width:1120px;margin:0 auto;padding:20px 20px 40px}
+footer{max-width:1120px;margin:0 auto;padding:8px 20px 40px;color:var(--t3);font-size:12px;display:flex;gap:16px;flex-wrap:wrap}
+footer .lg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 3px 0 0;vertical-align:0}
+/* 卡片与排版 */
+.card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--hi);padding:16px;margin-bottom:16px;min-width:0}
+.ch{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+h2{font-size:15px;font-weight:650;margin:0}.ch .sub{flex:1 1 200px}.ch .more{margin-left:auto;font-size:12px;white-space:nowrap}
+.sub{color:var(--t3);font-size:12px}.note{color:var(--t3);font-size:12px;line-height:1.7;margin-top:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.g2>.card{margin-bottom:0}
+.stack>*+*{margin-top:16px}
+/* 首页结论 */
+.hero{padding:20px}.hero .big{font-size:18px;font-weight:650;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hero .big b{color:var(--acc);font-weight:650}.hero .big .L{color:var(--up)}.hero .big .S{color:var(--dn)}
+.kpis{display:flex;gap:24px;margin-top:14px;flex-wrap:wrap}.kpi .v{font-size:18px;font-weight:650}.kpi .k{font-size:11px;color:var(--t3)}
+.warnline{margin-top:10px;font-size:12px;color:var(--warn)}
+/* 判定卡 */
+.vd{border-color:rgba(227,176,70,.28)}.vd .ch h2:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-right:8px;vertical-align:3px}
+.vd .head{font-weight:500;color:var(--t1)}
+.vi{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(80px,2fr) 112px 64px;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.vi:first-of-type{border-top:0}
+.vi .nm{font-weight:500}.vi .nt{grid-column:1/-1;color:var(--t3);font-size:12px}
+.prog{height:4px;background:var(--in);border-radius:2px;overflow:hidden}.prog i{display:block;height:4px;background:#3b4656;border-radius:2px}
+.st{font-size:11px;padding:2px 8px;border-radius:var(--r1);font-weight:500;white-space:nowrap}
+.st.暂时达标{background:var(--upb);color:var(--up)}.st.未达标{background:var(--in);color:var(--t2)}.st.样本不足{background:var(--warnb);color:var(--warn)}.st.探索{background:var(--in);color:var(--t3)}
+/* 资产类别 */
+.cn{display:inline-flex;align-items:center;gap:6px;font-weight:650;white-space:nowrap;min-width:0}
+.cn .d{width:6px;height:6px;border-radius:50%;background:var(--a);flex:none}
+.cn .ac{font-size:11px;font-weight:500;color:var(--a);background:color-mix(in srgb,var(--a) 13%,transparent);padding:0 5px;border-radius:4px;line-height:16px}
+/* 分数徽章 */
+.sb{display:inline-grid;place-items:center;width:44px;height:22px;padding:0;border-radius:var(--r1);border:1px solid var(--line);background:var(--s2);color:var(--t1);font-size:12px;font-weight:650;cursor:pointer;font-variant-numeric:tabular-nums;flex:none}
+.sb:hover{border-color:var(--acc)}.sb.hi{background:var(--accb);border-color:rgba(91,141,239,.35);color:#b9cdfa}.sb.ex{border-color:rgba(227,176,70,.55);box-shadow:0 0 0 1px rgba(227,176,70,.18)}
+.sb.na{color:var(--t3);font-weight:500}.sb.s1{color:var(--up);background:var(--upb)}.sb.s3{color:var(--warn);background:var(--warnb)}
+.who{color:var(--t1);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;min-width:0}.who:hover{color:var(--acc)}
+.xp{font-size:11px;color:var(--gold);background:var(--goldb);border-radius:4px;padding:0 5px;line-height:16px;white-space:nowrap}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:0 6px;border-radius:4px;font-size:11px;line-height:18px;background:var(--in);color:var(--t2);white-space:nowrap;margin:2px 4px 2px 0}
+.tag.L{background:var(--upb);color:var(--up)}.tag.S{background:var(--dnb);color:var(--dn)}
+.pill{display:inline-block;font-size:11px;font-weight:650;padding:1px 7px;border-radius:var(--r1);white-space:nowrap}.pill.L{background:var(--upb);color:var(--up)}.pill.S{background:var(--dnb);color:var(--dn)}.pill.N{background:var(--in);color:var(--t2)}
+/* 谁在开仓 */
+.sigs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.sig{background:var(--s2);border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px;cursor:pointer;min-width:0}.sig:hover{border-color:#2f3a48}
+.sig .t{display:flex;align-items:center;justify-content:space-between;gap:6px}.sig .t .cn{font-size:15px}
+.sig .d{font-size:12px;color:var(--t2);margin-top:6px}.sig .d b{color:var(--t1);font-weight:650}
+.sig .px{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--t3);margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.sig .px b{color:var(--t2);font-weight:500}
+/* 多空天平 */
+.bal{display:grid;grid-template-columns:112px minmax(0,1fr) 112px;gap:4px 16px;align-items:center;padding:7px 0;border-top:1px solid var(--line);cursor:pointer}
+.bal:first-child{border-top:0}.bal:hover .bb{opacity:.9}.bal .c1{min-width:0}.bal .c1 small{display:block;font-size:11px;font-weight:500;margin-top:1px}
+.bb{position:relative;height:14px}.bb i{position:absolute;top:0;height:14px;border-radius:3px}.bb .mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#3a4452}
+.bb .lb{position:absolute;top:0;font-size:10px;line-height:14px;color:#fff;font-weight:650;padding:0 5px;white-space:nowrap}
+.rul{position:relative;margin-top:2px}.rul .ln{position:absolute;top:6px;height:1px;background:var(--line);left:0;right:0}
+.rul .dt{position:absolute;top:4px;width:5px;height:5px;border-radius:50%;transform:translateX(-50%)}
+.rul em{position:absolute;font-size:10px;line-height:12px;transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bal .v{text-align:right;font-size:11.5px;color:var(--t2);line-height:1.45}.acm{display:none}.bal .c1 .cn{max-width:100%;overflow:hidden}
+/* 分段控件、输入 */
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.seg{display:inline-flex;background:var(--s1);border:1px solid var(--line);border-radius:8px;padding:2px;max-width:100%;overflow-x:auto;scrollbar-width:none}.seg::-webkit-scrollbar{display:none}
+.seg button{border:0;background:none;color:var(--t3);padding:5px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:500;white-space:nowrap}
+.seg button.on{background:var(--in);color:var(--t1)}
+.seg.big{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}.seg.big button{font-size:13px;padding:7px 0}
+input,select,textarea{background:var(--in);border:1px solid var(--line);color:var(--t1);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;outline:0;max-width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+button.b{background:var(--acc);border:0;color:#fff;border-radius:8px;padding:7px 14px;cursor:pointer;font-weight:500}button.g{background:var(--in);color:var(--t1)}
+label.ck{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px}
+/* 标的：横滑标签 */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;margin-bottom:6px;scrollbar-width:thin;scroll-snap-type:x proximity}
+.chips::-webkit-scrollbar{height:4px}.chips::-webkit-scrollbar-thumb{background:var(--line);border-radius:2px}
+.chip{flex:none;scroll-snap-align:start;background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer;text-align:left;min-width:84px;box-shadow:var(--hi)}
+.chip:hover{border-color:#334050}.chip.on{border-color:var(--acc);background:var(--accb)}
+.chip .cn{font-size:13px}.chip small{display:block;font-size:11px;margin-top:2px;color:var(--t3)}
+.chip.all{display:grid;place-items:center;min-width:64px;font-weight:650;color:var(--t2)}
+.chipsep{flex:none;width:1px;background:var(--line);margin:6px 2px}
+.srch{display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap}.srch input{flex:1 1 180px}
+/* 标的详情 */
+.mh{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.mh .ttl{font-size:24px;font-weight:650;line-height:1.2;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mh .ttl .cn{font-size:24px}.mh .al{font-size:13px;color:var(--t3);font-weight:400}
+.mh .pxb{margin-left:auto;text-align:right}.mh .pxb .p{font-size:24px;font-weight:650}.mh .pxb .c{font-size:13px;font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:16px}
+.stats>div{background:var(--s1);padding:10px 12px;min-width:0}.stats .k{font-size:11px;color:var(--t3)}.stats .v{font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.power{margin-top:4px}.power .lr{display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;gap:8px}.power .lr b{font-size:15px;font-weight:650}
+.pbar{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;background:var(--in)}.pbar i{display:block;height:10px}
+.rul2{position:relative;height:50px;margin-top:14px}.rul2.lo2{height:84px}.rul2 .ln{position:absolute;left:0;right:0;top:40px;height:2px;border-radius:1px;background:var(--in)}
+.rul2 em{position:absolute;top:0;transform:translateX(-50%);font-size:11px;white-space:nowrap;text-align:center;line-height:1.3}.rul2 em b{display:block;font-weight:650}
+.rul2 em:after{content:"";position:absolute;left:50%;top:36px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px var(--s1)}
+.rul2 em span{display:block;font-size:10px;color:var(--t3)}
+.rul2 em.lo{top:52px}.rul2 em.lo:after{top:-16px}
+.ev.cp{grid-template-columns:44px minmax(0,1fr) auto 120px}.sig .ago2{display:none}
+.lst>.r{display:grid;align-items:center;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);min-width:0}.lst>.r:first-child{border-top:0}
+.lst .r>*{min-width:0}
+.hold{grid-template-columns:auto minmax(0,1.6fr) 56px repeat(4,minmax(0,1fr))}
+.hold .num,.num{text-align:right;white-space:nowrap}.mo{display:none}.hh{color:var(--t3);font-size:11px}
+.wl{display:flex;align-items:center;gap:8px;min-width:0}
+/* 动态 */
+.ev{grid-template-columns:64px minmax(0,1.2fr) minmax(0,1.3fr) 132px}
+.ev .tm{color:var(--t3);font-size:12px;line-height:1.35}.ev .tm b{display:block;color:var(--t2);font-weight:500}
+.ev .ac2{display:flex;align-items:center;gap:8px;min-width:0}.ev .amt{text-align:right}.ev .amt b{font-size:13px;font-weight:650}.ev .amt div{font-size:11px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xn{font-size:11px;font-weight:650;color:var(--t2)}.ev.grp{cursor:pointer}.ev.grp:hover{background:rgba(255,255,255,.015)}.ev.grp.open{background:var(--s2)}.evd{padding:0 0 4px 16px;border-left:2px solid var(--line);margin-left:20px}.evd>.r{padding:6px 0;opacity:.85}
+.fbtn{display:none;background:var(--s1);border:1px solid var(--line);color:var(--t2);border-radius:8px;padding:6px 12px;cursor:pointer}.efl{display:contents}
+.act{display:inline-block;font-size:11px;font-weight:650;padding:2px 7px;border-radius:var(--r1);white-space:nowrap}.act.u{background:var(--upb);color:var(--up)}.act.d{background:var(--dnb);color:var(--dn)}.act.x{background:var(--in);color:var(--t2)}
+/* 钱包名单 */
+.wr{grid-template-columns:44px 44px minmax(0,1.6fr) 108px 96px minmax(0,2fr)}
+.wr .nm2{display:flex;flex-direction:column;min-width:0}.wr .nm2 .a{font-family:var(--mono);font-size:11px;color:var(--t3)}
+.wr .tg{display:flex;flex-wrap:wrap;min-width:0}
+.th{color:var(--t3);font-size:11px;padding-bottom:8px!important;border-top:0!important}
+.more2{display:block;width:100%;margin-top:12px;background:var(--s2);border:1px solid var(--line);color:var(--t2);border-radius:8px;padding:8px;cursor:pointer}
+/* 漏斗 */
+.fn{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,2.4fr) 88px 64px;gap:6px 14px;align-items:center;padding:8px 0}
+.fn .bar2{height:22px;background:var(--in);border-radius:5px;overflow:hidden}.fn .bar2 i{display:block;height:22px;background:linear-gradient(90deg,rgba(91,141,239,.75),rgba(91,141,239,.45));border-radius:5px}
+.fn.last .bar2 i{background:linear-gradient(90deg,var(--gold),rgba(227,176,70,.55))}
+.fn .lb2 b{display:block;font-weight:500}.fn .lb2 span{font-size:11px;color:var(--t3)}.fn .cnt{text-align:right;font-weight:650;font-size:15px}.fn .ret{text-align:right;font-size:12px;color:var(--t3)}
+.wt{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,2.4fr) 52px;gap:6px 14px;align-items:center;padding:7px 0}
+.wt .bar2{height:8px;background:var(--in);border-radius:4px;overflow:hidden}.wt .bar2 i{display:block;height:8px;background:var(--acc);border-radius:4px}
+.wt b{font-weight:500}.wt span{display:block;font-size:11px;color:var(--t3)}
+.formula{font-family:var(--mono);font-size:12px;color:var(--t2);background:var(--s2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:12px;line-height:1.7;word-break:break-word}
+.srcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.src{background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:12px}.src h3{font-size:13px;margin:0 0 8px;font-weight:650;display:flex;justify-content:space-between}
+.kvl{display:flex;justify-content:space-between;font-size:12px;padding:2px 0;color:var(--t3)}.kvl b{font-weight:500;color:var(--t1)}.kvl b.up{color:var(--up)}.kvl b.dn{color:var(--dn)}
+/* 专家 */
+.exr{grid-template-columns:36px minmax(0,1.4fr) 76px 128px minmax(0,2.4fr)}
+.ghost{color:var(--t3)}.ghost b{color:var(--t2);font-weight:500}
+.frz{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:10px;background:var(--goldb);border:1px solid rgba(227,176,70,.25);color:var(--gold);font-size:12px;margin-bottom:16px}
+.frz b{font-weight:650}
+.efn{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 4px}.efn span{font-size:11px;background:var(--s2);border:1px solid var(--line);border-radius:6px;padding:3px 8px;color:var(--t2)}.efn b{color:var(--t1);font-weight:650;margin-left:4px}
+/* 战绩热力格 */
+.hm{display:grid;gap:6px}.hm .hr{display:grid;grid-template-columns:200px repeat(var(--nc),minmax(0,1fr));gap:6px;align-items:stretch}
+.hm .hd{font-size:11px;color:var(--t3);padding:0 8px}
+.hm .rl{display:flex;flex-direction:column;justify-content:center;padding:4px 0;min-width:0}.hm .rl b{font-weight:500}
+.cell{border-radius:8px;padding:8px 9px;font-size:11px;line-height:1.45;background:var(--s2);border:1px solid transparent;min-width:0}
+.cell .nv{font-size:13px;font-weight:650}.cell.u1{background:rgba(38,194,129,.08)}.cell.u2{background:rgba(38,194,129,.16)}.cell.u3{background:rgba(38,194,129,.28)}
+.cell.d1{background:rgba(240,82,90,.08)}.cell.d2{background:rgba(240,82,90,.16)}.cell.d3{background:rgba(240,82,90,.28)}
+.cell .ex{color:var(--t2)}.cell .weak{color:var(--t3)}.cell.pre{border-color:var(--gold)}.cell .pt{color:var(--gold);font-weight:650}
+.cell .ps{display:none}.cell.na{display:grid;place-items:center;color:var(--t3)}
+/* 骨架屏与空状态 */
+.sk{border-radius:8px;background:linear-gradient(90deg,var(--s2) 0%,#1d2330 40%,var(--s2) 80%);background-size:200% 100%;animation:sh 1.3s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.empty{padding:28px 12px;text-align:center;color:var(--t3);font-size:12px}.empty b{display:block;color:var(--t2);font-size:13px;font-weight:500;margin-bottom:4px}
+.empty svg{display:block;margin:0 auto 10px;opacity:.6}
+/* 底部抽屉 */
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+#sheet{position:fixed;left:50%;bottom:0;width:min(600px,100%);max-height:88vh;overflow:auto;transform:translate(-50%,105%);transition:transform .25s cubic-bezier(.2,.8,.2,1);background:var(--s1);border:1px solid var(--line);border-bottom:0;border-radius:var(--r3) var(--r3) 0 0;z-index:41;padding:8px 20px calc(24px + env(safe-area-inset-bottom));box-shadow:var(--hi)}
+body.sh #scrim{opacity:1;pointer-events:auto}body.sh #sheet{transform:translate(-50%,0)}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+.shh{display:flex;align-items:center;gap:12px}.shh .big{font-size:32px;font-weight:650;line-height:1}.shh .nm3{min-width:0;flex:1}.shh .nm3 b{display:block;font-size:15px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shh .x{background:var(--in);border:0;border-radius:50%;width:30px;height:30px;cursor:pointer;color:var(--t2);flex:none}
+.why{margin:14px 0 4px;font-size:13px;color:var(--t2);line-height:1.6}
+.parts{margin-top:10px}.pt2{display:grid;grid-template-columns:92px minmax(0,1fr) 40px 40px 44px;gap:10px;align-items:center;padding:6px 0;font-size:12px}
+.pt2 .pb{height:6px;background:var(--in);border-radius:3px;overflow:hidden}.pt2 .pb i{display:block;height:6px;border-radius:3px;background:var(--acc)}
+.pt2.st{grid-template-columns:92px minmax(0,1fr) 64px 40px 44px}.pt2 .w{color:var(--t3);text-align:right}.pt2 .p{text-align:right;font-weight:650}.pt2 .ctb{text-align:right;color:var(--t2)}
+.pt2.hd{color:var(--t3);font-size:11px;padding-bottom:0}
+.sec{margin-top:18px}.sec h4{margin:0 0 8px;font-size:12px;font-weight:500;color:var(--t3);text-transform:none;letter-spacing:.3px}
+.lnks{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.wtabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:14px 0 12px;position:sticky;top:-8px;background:var(--s1);z-index:2}.wtabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--t3);padding:10px 12px;cursor:pointer;font:inherit;font-size:14px}.wtabs button.on{color:var(--t1);border-color:var(--y);font-weight:650}
+#sheet .k{font-size:11px;color:var(--t3)}.ptot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--s2);border-radius:var(--r2);padding:12px 14px;margin-bottom:10px}.ptot .v{font-size:13px;margin-top:4px}.tv{font-size:18px;font-weight:650;line-height:1.35}
+.pcs{display:grid;gap:0}.pc{border-top:1px solid var(--line);padding:14px 0;cursor:pointer}.pc:first-child{border-top:0}
+.ph{display:flex;align-items:center;gap:7px;font-size:12px;min-width:0}.ph .cn{font-size:16px;font-weight:650}.ph .cn .d{display:none}.ph .rt{margin-left:auto;color:var(--t3);transition:transform .2s}.pc.open .ph .rt{transform:rotate(180deg)}
+.sq{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:4px;font-size:11px;font-weight:650;color:#fff;background:var(--up);flex:none}.sq.S{background:var(--dn)}
+.ci{position:relative;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--in);color:var(--t2);font-size:11px;font-weight:650;overflow:hidden;flex:none}.ci img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--in)}.ci.s{width:18px;height:18px;font-size:9px}
+.pm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,150px);gap:12px;align-items:center;margin-top:10px}.pm .tv{font-size:22px;line-height:1.25}.pm .re{font-size:14px;font-weight:500}.spk{height:56px}.spk svg{width:100%;height:56px;display:block;overflow:visible}
+.pg{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;font-size:13px;margin-top:14px}.pg>div:nth-child(3n){text-align:right}.pc.open .pg,.od.open .pg{display:grid}.od .pg{grid-column:1/-1;margin:4px 0 6px}
+.lev{color:var(--t3)}.lqw{color:var(--warn);background:var(--warnb);border-radius:4px;padding:0 5px;font-size:11px}
+.tot2{padding:4px 0 14px;border-bottom:1px solid var(--line)}.tot2 .tv{font-size:28px;line-height:1.3}.lsb{display:flex;height:6px;border-radius:3px;overflow:hidden;gap:2px;margin:12px 0 6px}.lsb i{display:block;background:var(--up)}.lsb i+i{background:var(--dn)}.lsl{display:flex;justify-content:space-between;font-size:12px;color:var(--t2)}
+@media(min-width:1000px){#sheet{width:min(860px,100%)}.pcs{grid-template-columns:1fr 1fr;column-gap:32px}.pc:nth-child(2){border-top:0}}
+.lst>.r.od{grid-template-columns:minmax(0,1fr) auto;padding:13px 0;cursor:pointer}.o1{display:flex;flex-direction:column;gap:4px;font-size:12px}.od .num b{font-size:16px}.wpk{cursor:pointer}.wpk{gap:6px 14px!important}.pr{white-space:nowrap;display:inline-flex;align-items:center;gap:5px;font-size:12px}.pr.all b{font-size:14px}.pr .sq{min-width:15px;height:15px;font-size:10px;border-radius:3px}.tp{font-size:12px;font-weight:500}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--in);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:12px;z-index:50;display:none;max-width:90vw}
+.cfgg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:8px 0 12px}.cfgg label{background:var(--s2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:block}
+.cfgg input{width:100%;margin-top:4px}
+@media (max-width:860px){.g2{grid-template-columns:1fr}.wr{grid-template-columns:44px 44px minmax(0,1.5fr) 100px minmax(0,2fr)}.wr .c4,.wr .c6{display:none}}
+@media (max-width:760px){
+  header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .hin{height:50px;padding:0 16px;gap:10px}
+  nav{position:fixed;bottom:0;left:0;right:0;height:auto;background:rgba(17,21,27,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:30}
+  nav button{flex-direction:column;gap:2px;font-size:11px;padding:4px 6px;flex:1}nav button svg{display:block}nav button.on:after{display:none}nav button.on{color:var(--acc)}
+  main{padding:12px 16px 96px}footer{padding:0 16px 100px}
+  .card{padding:14px;border-radius:var(--r2)}.hero{padding:16px}.hero .big{font-size:15px}.kpis{gap:18px}.kpi .v{font-size:15px}
+  .sigs{grid-template-columns:1fr 1fr;gap:8px}.sig{padding:10px}.sig .t .cn{font-size:13px}.sig .px{flex-direction:column;gap:1px}
+  .bal{grid-template-columns:76px minmax(0,1fr) 78px;gap:4px 10px}.bal .c1 .cn{font-size:12px}.bal .c1 .ac{display:none}.acm{display:inline}.bal .v{font-size:11px}
+  .vi{grid-template-columns:minmax(0,1fr) auto auto}.vi .prog{grid-column:1/-1;grid-row:2}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.mh .ttl,.mh .ttl .cn,.mh .pxb .p{font-size:20px}
+  .hold{grid-template-columns:auto minmax(0,1fr) 48px 74px}.hold .c5,.hold .c6{display:none}.hold .c7{grid-column:2/-1;text-align:left;font-size:11px;color:var(--t3)}
+  .hold.th .c7{display:none}.mo{display:inline}
+  .fbtn{display:inline-block}.efl{display:none;width:100%}.efl.open{display:flex;flex-wrap:wrap;gap:8px}.evd{margin-left:4px;padding-left:10px}
+  .ev .ag,.ev .hm2,.sig .ago,.sig .ac{display:none}.sig .ago2{display:inline}.ev,.ev.cp{grid-template-columns:40px minmax(0,1fr) auto;gap:2px 10px}.ev .tm{grid-row:1/3}.ev .ac2{grid-column:2}.ev .amt{grid-column:3;grid-row:1/3}.ev .amt{max-width:104px}
+  .wr{grid-template-columns:44px 44px minmax(0,1fr) 84px;column-gap:8px}.wr .c5{grid-column:3/-1}.wr.th .c5,.exr.th .c5{display:none}
+  .fn{grid-template-columns:minmax(0,1fr) 64px 48px;gap:4px 10px}.fn .bar2{grid-column:1/-1;grid-row:2;height:8px}.fn .bar2 i{height:8px}
+  .wt{grid-template-columns:minmax(0,1fr) 40px}.wt .bar2{grid-column:1/-1;grid-row:2}
+  .exr{grid-template-columns:28px minmax(0,1fr) 84px}.exr .c4{display:none}.exr .c5{grid-column:2/-1}
+  .hm .hr{grid-template-columns:repeat(var(--nc),minmax(0,1fr));gap:4px}.hm .rl{grid-column:1/-1;flex-direction:row;gap:8px;align-items:center;padding-top:10px}.hm .hd.l0{display:none}
+  .hm .hd{padding:0 4px;font-size:10px}.cell{padding:6px;font-size:10px}.cell .nv{font-size:12px}.cell .exl{display:none}.cell .pl{display:none}.cell .ps{display:inline}
+  .pt2{grid-template-columns:74px minmax(0,1fr) 34px 34px 40px;gap:8px}.pt2.st{grid-template-columns:84px minmax(0,1fr) 58px 34px 40px}
+  .pos3{grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr) 52px}.pos3 .c4,.pos3 .c5{display:none}
+  #sheet{padding:8px 16px calc(24px + env(safe-area-inset-bottom))}
+}
+@media (max-width:360px){.sigs{grid-template-columns:1fr}}
+</style></head><body>
+<header><div class="hin">
+<span class="brand"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6E9BFF"/><stop offset="1" stop-color="#3D6FE0"/></linearGradient></defs><rect width="24" height="24" rx="7" fill="url(#lg)"/><path d="M4.5 16a7.5 7.5 0 0 1 15 0" stroke="#fff" stroke-opacity=".45" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M8 16a4 4 0 0 1 8 0" stroke="#fff" stroke-opacity=".8" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="12" cy="16" r="1.9" fill="#fff"/><path d="M12 16 17.5 7.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>聪明钱</span>
+<nav>
+<button data-t="today" class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg>今日</button>
+<button data-t="mkt"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v4M7 16v5M17 3v7M17 17v4"/><rect x="4.5" y="7" width="5" height="9" rx="1.2"/><rect x="14.5" y="10" width="5" height="7" rx="1.2"/></svg>标的</button>
+<button data-t="wal"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.5" width="18" height="13.5" rx="3"/><path d="M16 13.5h2"/><path d="M6 6.5V6a2.5 2.5 0 0 1 2.5-2.5H17"/></svg>钱包</button>
+<button data-t="ev"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>动态</button>
+<button data-t="perf"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 16.5V21"/><path d="M7 4h10v5.5a5 5 0 0 1-10 0z"/><path d="M17 6h2.5v1.5A3 3 0 0 1 17 10.4M7 6H4.5v1.5A3 3 0 0 0 7 10.4"/></svg>战绩</button>
+</nav>
+<span id="fresh"><i></i>加载中…</span><button class="gear" id="gear" title="设置 / 导入 / 说明" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</div></header>
+<main>
+<section id="today"></section>
+<section id="mkt" hidden></section>
+<section id="wal" hidden></section>
+<section id="ev" hidden></section>
+<section id="perf" hidden></section>
+<section id="cfg" hidden></section>
+</main>
+<footer><span class="lg"><i style="background:var(--up)"></i>绿 = 涨 / 多 <i style="background:var(--dn);margin-left:8px"></i>红 = 跌 / 空（这里绿涨红跌，Hyperliquid 习惯，和 A 股相反）</span><span>聪明钱数据只是信息，不是开单理由。</span><span id="fmode"></span></footer>
+<div id="scrim"></div><div id="sheet" role="dialog" aria-modal="true"></div><div id="toast"></div>
+<script>
+/* 两种模式：live = 本机/服务器上直接调 /api；static = 手机公开版，读同目录 live.json（每 10 分钟由服务器导出，全部明文） */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const U=v=>{if(v==null||isNaN(v))return"—";const a=Math.abs(v),s=v<0?"-":"";if(a>=1e8)return s+"$"+(a/1e8).toFixed(2)+"亿";if(a>=1e4)return s+"$"+(a/1e4).toFixed(a>=1e6?0:1)+"万";return s+"$"+a.toFixed(0)};
+const P=(v,d=1)=>v==null||isNaN(v)?"—":(v>=0?"+":"")+(v*100).toFixed(d)+"%",C=v=>v>0?"up":v<0?"dn":"";
+const px=v=>v==null||!v?"—":v>=1000?(+v).toLocaleString("en-US",{maximumFractionDigits:0}):v>=1?(+v).toFixed(v>=100?2:3):(+v).toPrecision(4);
+const ago=t=>{const s=Date.now()/1000-t;return s<60?"刚刚":s<3600?Math.round(s/60)+" 分钟前":s<86400?Math.round(s/3600)+" 小时前":Math.round(s/86400)+" 天前"};
+const tm=t=>new Date(t*1000).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false});
+const hm=t=>new Date(t*1000).toLocaleTimeString("zh-CN",{timeZone:"Asia/Shanghai",hour:"2-digit",minute:"2-digit",hour12:false});
+const okA=a=>/^0x[0-9a-fA-F]{40}$/.test(String(a||"")),S=a=>a?esc(String(a).slice(0,6))+"…"+esc(String(a).slice(-4)):"",FOLLOW="掉榜续盯",AUTO="自动榜单";
+let MODE="live",LJ=null,PRIV=null,STAT={},CACHE={};
+const isUp=k=>/开多|加多|反手做多|平空|减空/.test(k),isOpen=k=>/开|加|反手/.test(k);
+/* ---------- 资产类别（与 monitor/assets.py 同口径；后端给了 ac 就用后端的） ---------- */
+const AS={指数:"XYZ100 SP500 JP225 KR200 NIFTY MAGS",商品:"BRENTOIL CL GOLD SILVER NATGAS COPPER PLATINUM PALLADIUM HO",外汇:"JPY EUR GBP",ETF:"SOXL SOXS EWY KORU SMH TQQQ TLT EWT EWZ EWJ XLE XBI KRE URNM MUU SNXX"};
+const ALIAS={XYZ100:"纳指100",SP500:"标普500",BRENTOIL:"布伦特原油",CL:"WTI原油",GOLD:"黄金",SILVER:"白银",NATGAS:"天然气",COPPER:"铜",SKHX:"SK海力士",SKHY:"SK海力士",SMSN:"三星",ANT:"Anthropic",SPCX:"SpaceX",JP225:"日经225",KR200:"KOSPI200",PLATINUM:"铂金",PALLADIUM:"钯金"};
+const disp=c=>String(c||"").includes(":")?c.split(":").slice(1).join(":"):String(c||"");
+const acOf=c=>{if(!String(c).includes(":"))return"加密";const s=disp(c);for(const k in AS)if(AS[k].split(" ").includes(s))return k;return"美股"};
+const ACC={美股:"var(--stk)",指数:"var(--idx)",商品:"var(--cmd)",ETF:"var(--etf)",外汇:"var(--etf)"};
+function cn(coin,r){const ac=(r&&r.ac)||acOf(coin),nm=(r&&r.name)||disp(coin),al=(r&&r.alias)||ALIAS[disp(coin)]||"";
+  const tip=coin+(ac!=="加密"?" · "+ac:"")+(al?" · "+al:"");
+  return ac==="加密"?`<span class="cn" data-tip="${esc(tip)}">${esc(nm)}</span>`:`<span class="cn" style="--a:${ACC[ac]||"var(--stk)"}" title="${esc(tip)}" data-tip="${esc(tip)}"><span class="d"></span>${esc(nm)}<span class="ac">${esc(ac)}</span></span>`}
+/* ---------- 数据层 ---------- */
+async function api(p,b){const r=await fetch(p,b?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}:{cache:"no-store"});if(!r.ok&&!b)throw new Error(r.status);return r.json()}
+async function loadLJ(){LJ=await fetch("live.json?v="+Date.now(),{cache:"no-store"}).then(r=>r.json());STAT=LJ.status||{};PRIV=LJ.priv||null}
+async function boot(){
+  try{STAT=await api("/api/status");if(!STAT||STAT.n_watch==null)throw 0}catch(e){MODE="static"}
+  if(MODE==="static"){try{await loadLJ()}catch(e){$("main").innerHTML=empty("读不到数据","本机监控没开，也找不到 live.json。");return}}
+  $("#gear").hidden=MODE!=="live";$("#fmode").textContent=MODE==="static"?"手机版 · 每 10 分钟更新一次":"本机版 · 每 30 秒刷新";
+  route();addEventListener("hashchange",route);
+  setInterval(refresh,MODE==="live"?30000:120000);
+}
+async function refresh(){if(document.body.classList.contains("sh")||document.activeElement.matches("input,select,textarea"))return;
+  try{if(MODE==="live")STAT=await api("/api/status");else await loadLJ()}catch(e){}
+  CACHE={};render(false)}
+const EP={scan:()=>"/api/scan",events:()=>"/api/events?n=2000",cons:a=>"/api/consensus?src="+encodeURIComponent(a),ledger:()=>"/api/ledger",groups:()=>"/api/groups",watch:()=>"/api/watch",sources:()=>"/api/sources",experts:()=>"/api/experts",market:a=>"/api/market?coin="+encodeURIComponent(a)};
+async function get(k,arg=""){const key=k+"|"+arg;if(key in CACHE)return CACHE[key];let v=null;
+  if(MODE==="live"){try{v=await api(EP[k](arg));if(v&&v.err)v=null}catch(e){v=null}if(k==="cons")v=v?(v.rows||[]):[]}
+  else{if(k==="cons")v=(LJ.cons||{})[arg]||[];else if(["ledger","groups","watch"].includes(k))v=PRIV?PRIV[k]:null;else if(k==="market")v=(LJ.markets||{})[arg]||null;else if(k==="sources")v=Object.keys(LJ.cons||{}).filter(x=>x);else v=LJ[k]??null}
+  if(k==="market"&&!v)v=await mkFallback(arg);
+  return CACHE[key]=v}
+async function scanMap(){const sc=await get("scan"),m={};for(const x of (sc&&sc.rows)||[])m[x.addr]=x;return m}
+async function expMap(){const e=await get("experts"),m={};for(const x of (e&&e.rows)||[])m[x.addr]=x;return m}
+function top20(){let t=STAT.top20||(LJ&&LJ.top20)||null;return t&&t.length?t:null}
+/* /api/market 没有（旧后端）或手机版没导出这个标的时，前端用 consensus + events 拼一个 */
+async function mkFallback(coin){const [CO,EV,SM,EM]=await Promise.all([get("cons",""),get("events"),scanMap(),expMap()]);
+  const row=(CO||[]).find(r=>r.coin===coin)||null,t=(top20()||[]).find(r=>r.coin===coin)||{},since=Date.now()/1000-86400;
+  const holders=((row&&row.top)||[]).map(x=>{const s=SM[x[1]],e=EM[x[1]];return{addr:x[1],who:x[0],ntl:x[2],entry:x[3],lev:x[4],upnl:x[5],score:s?s.score:null,expert:e?{rank:e.rank,score:e.score}:(s&&s.expert)||null}});
+  const exs=[];for(const e of Object.values(EM))for(const c of e.coins||[])if(c.coin===coin)exs.push({addr:e.addr,rank:e.rank,score:e.score,...c});
+  if(!row&&!t.coin)return null;
+  return{coin,ctx:{mark:(row&&row.mark)||t.mark,chg:row?row.chg:t.chg,oi:(row&&row.oi)||t.oi,funding:row&&row.funding,vol:t.vol},cons:row,holders,events:(EV||[]).filter(e=>e.coin===coin&&e.t>=since),experts:exs.sort((a,b)=>b.pnl-a.pnl),partial:1}}
+/* ---------- 小组件 ---------- */
+const skel=(...hs)=>hs.map(h=>`<div class="card"><div class="sk" style="height:14px;width:30%;margin-bottom:14px"></div><div class="sk" style="height:${h}px"></div></div>`).join("");
+const IC_EMPTY='<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>';
+const empty=(t,why)=>`<div class="empty">${IC_EMPTY}<b>${esc(t)}</b>${why||""}</div>`;
+function badge(addr,score,ex){const dw=okA(addr)?`data-w="${esc(addr)}" data-wt="${score==null||isNaN(+score)?"pos":"score"}"`:"";if(score==null||isNaN(+score))return`<button class="sb na" ${dw} title="不在评分名单里">—</button>`;
+  return`<button class="sb ${score>=90?"hi":""} ${ex?"ex":""}" ${dw} title="${ex?"前20专家 · ":""}点开看评分拆解">${(+score).toFixed(score>=99.95?0:1)}</button>`}
+/* 稳健分 st = [总分,活跃双周,回撤,盈利双周占比,去掉最好后剩,分项×3,合约累计,近一年收益率,说明]（ops/steady.py compact） */
+function sBadge(addr,t){const na=!t||t[0]==null,v=na?null:+t[0];return`<button class="sb ${na?"na":v>=70?"s1":v<40?"s3":""}" ${okA(addr)?`data-w="${esc(addr)}" data-wt="score"`:""} title="${na?(t?esc(t[10]):"还没算到"):"稳健分 · 点开看拆解"}">${na?"—":Math.round(v)}</button>`}
+function steadyH(x){const t=x.st;let h=`<div class="sec"><h4>稳健分 · 只看合约、近一年（和上面的评分分开算，不影响排名和监控）</h4>`;
+  if(!t)return h+`<div class="note">还没算到这个钱包，每天北京 22:00 更新。</div></div>`;
+  if(t[0]==null)h+=`<div class="note">不打分：${esc(t[10])}（只有 ${t[1]} 个双周有合约盈亏，至少要 8 个）。</div>`;
+  else h+=`<div class="parts">`+[["最大回撤",(t[2]*100).toFixed(0)+"%",t[5],40],["赚钱的双周",(t[3]*100).toFixed(0)+"%",t[6],30],["去掉最好几段",t[4]>0?"剩 "+(t[4]*100).toFixed(0)+"%":"不赚了",t[7],30]].map(([n,r,p,w])=>`<div class="pt2 st"><span>${n}</span><span class="pb"><i style="width:${p}%;${p>=70?"":"opacity:.6"}"></i></span><span class="p n">${r}</span><span class="w n">${w}%</span><span class="ctb n">${(p*w/100).toFixed(1)}</span></div>`).join("")+
+    `<div class="pt2 st" style="border-top:1px solid var(--line);margin-top:4px;padding-top:8px"><span class="t3">合计</span><span class="t3">${t[1]<13?`历史只有 ${t[1]} 个双周，按 ${t[1]}/13 打折`:t[10]?esc(t[10])+"，封顶 30":""}</span><span></span><span></span><span class="ctb n" style="color:var(--t1);font-weight:650">${t[0]}</span></div></div>`;
+  if(t[8]!=null)h+=`<div class="note"${t[8]<=0&&x.a>0?' style="color:var(--warn)"':""}>累计盈利 ${U(x.a)}，其中合约 ${U(t[8])}${t[8]<=0&&x.a>0?"：钱不是合约赚的，跟单跟不到":""}。</div>`;
+  return h+`<div class="note">历史检验：高分的之后 12 周回撤明显更小，但不保证赚得更多。官方曲线约两周一个点，两周之内的深跌可能漏掉。</div></div>`}
+const whoH=(addr,label)=>`<span class="who" ${okA(addr)?`data-w="${esc(addr)}"`:""}>${label?esc(label):S(addr)}</span>`;
+const xpH=e=>e?`<span class="xp" title="前20标的专家第 ${e.rank} 名">专家 #${e.rank}</span>`:"";
+const actH=k=>`<span class="act ${!isOpen(k)?"x":isUp(k)?"u":"d"}">${esc(k)}</span>`;
+function seg(id,opts,val){return`<div class="seg" id="${id}">${opts.map(([v,t])=>`<button data-v="${esc(v)}" class="${String(v)===String(val)?"on":""}">${t}</button>`).join("")}</div>`}
+function onSeg(el,id,fn){el.querySelectorAll(`#${id} button`).forEach(b=>b.onclick=()=>fn(b.dataset.v))}
+/* ---------- 路由：#tab 或 #tab/子页，~0x地址 直接打开钱包抽屉 ---------- */
+const TABS=["today","mkt","wal","ev","perf","cfg"];let TAB="today",SUB="";
+function setHash(){const h="#"+TAB+(SUB?"/"+SUB:"");if(location.hash!==h)history.replaceState(null,"",h)}
+function route(){let h=decodeURIComponent(location.hash.slice(1)),w=null;if(h.includes("~")){[h,w]=h.split("~")}
+  let [t,...r]=h.split("/");if(t==="pos")t="mkt";if(!TABS.includes(t)||(t==="cfg"&&MODE!=="live"))t="today";
+  TAB=t;SUB=r.join("/");if(t==="mkt")MK=SUB;if(t==="wal")WS=["list","sieve","experts"].includes(SUB)?SUB:"list";
+  render(true);if(w)openW(w)}
+function go(t,sub=""){TAB=t;SUB=sub;setHash();render(true);scrollTo(0,0)}
+$$("nav button").forEach(b=>b.onclick=()=>{const t=b.dataset.t;go(t,t==="mkt"?MK:t==="wal"&&WS!=="list"?WS:"")});
+$("#gear").onclick=()=>go("cfg");
+async function render(sk){$$("nav button").forEach(x=>x.classList.toggle("on",x.dataset.t===TAB));
+  $$("main section").forEach(s=>s.hidden=s.id!==TAB);fresh();const el=$("#"+TAB);
+  if(sk&&!el.dataset.r)el.innerHTML=TAB==="today"?skel(84,120,180):skel(60,260);
+  try{await ({today:dToday,mkt:dMkt,wal:dWal,ev:dEv,perf:dPerf,cfg:dCfg})[TAB](el);el.dataset.r=1}catch(e){console.error(e);el.innerHTML=`<div class="card">${empty("这一页出错了",esc(e.message||e))}</div>`}}
+function fresh(){const t=STAT.pos_time,a=t?Date.now()/1000-t:1e9,f=$("#fresh"),bad=a>(MODE==="static"?1500:600)||STAT.poll_err;
+  f.innerHTML=`<i></i>${MODE==="static"?"手机版 · ":""}持仓 ${t?ago(t):"—"}${STAT.poll_err?" · 轮询出错":""}`;f.className=bad?"old":""}
+/* 全局：点任何带 data-w 的东西 → 钱包抽屉；长按币名 → 显示完整名 */
+document.addEventListener("click",e=>{const w=e.target.closest("[data-w]");if(w){e.stopPropagation();e.preventDefault();openW(w.dataset.w,w.dataset.wt);return}
+  const x=e.target.closest("[data-x]");if(x){const d=document.getElementById(x.dataset.x);if(d){d.hidden=!d.hidden;x.classList.toggle("open",!d.hidden)}return}
+  const g=e.target.closest("[data-go]");if(g){e.preventDefault();const [t,s]=g.dataset.go.split("|");go(t,s||"")}},true);
+let lpT=null;document.addEventListener("touchstart",e=>{const c=e.target.closest("[data-tip]");if(!c)return;lpT=setTimeout(()=>toast(c.dataset.tip),450)},{passive:true});
+["touchend","touchmove"].forEach(k=>document.addEventListener(k,()=>clearTimeout(lpT),{passive:true}));
+function toast(t){const el=$("#toast");el.textContent=t;el.style.display="block";clearTimeout(el._t);el._t=setTimeout(()=>el.style.display="none",1800)}
+/* ---------- 今日 ---------- */
+function signals(EV){const since=Date.now()/1000-86400,G={};
+  for(const e of EV){if(e.t<since||!isOpen(e.kind))continue;if((e.srcs||[]).length===1&&e.srcs[0]===FOLLOW)continue;
+    const d=e.kind.includes("多")?1:-1,k=e.coin+"|"+d,g=G[k]||(G[k]={coin:e.coin,name:e.name,ac:e.ac,d,w:new Set(),sum:0,last:0,px:e.px});
+    g.w.add(e.addr);g.sum+=e.dntl;if(e.t>g.last){g.last=e.t;g.px=e.px}}
+  return Object.values(G).map(g=>({...g,n:g.w.size})).sort((a,b)=>b.n-a.n||b.sum-a.sum)}
+async function dToday(el){
+  const [EV,CO,LG]=await Promise.all([get("events"),get("cons",""),get("ledger")]);
+  const ev=EV||[],since=Date.now()/1000-86400,e24=ev.filter(e=>e.t>=since),sg=signals(ev),act=new Set(e24.map(e=>e.addr)).size,nOpen=e24.filter(e=>isOpen(e.kind)).length,nX=e24.filter(e=>(e.ac||acOf(e.coin))!=="加密").length;
+  const best=(CO||[]).filter(x=>x.nl+x.ns>=8).map(x=>({...x,sk:Math.abs(x.nl-x.ns)/(x.nl+x.ns)})).sort((a,b)=>b.sk-a.sk)[0];
+  const ok=!STAT.poll_err&&!STAT.scan_err&&STAT.pos_time&&Date.now()/1000-STAT.pos_time<(MODE==="static"?1500:600);
+  const bL=best&&best.nl>best.ns;
+  let h=`<div class="card hero"><div class="big">${act?`今天 <b>${act}</b> 个聪明钱包有动作`:"今天还没有聪明钱包动作"}${best?`，押得最一边倒的是 ${esc(best.name||disp(best.coin))} <span class="${bL?"L":"S"}">${bL?"多":"空"}</span>（${Math.max(best.nl,best.ns)} 人对 ${Math.min(best.nl,best.ns)} 人）`:""}。</div>
+  <div class="kpis"><div class="kpi"><div class="v">${STAT.n_watch??"—"}</div><div class="k">正在盯的钱包</div></div><div class="kpi"><div class="v">${nOpen}</div><div class="k">24h 开/加仓</div></div><div class="kpi"><div class="v">${nX}</div><div class="k">其中美股/商品等</div></div><div class="kpi"><div class="v">${STAT.pos_time?ago(STAT.pos_time):"—"}</div><div class="k">持仓更新</div></div></div>
+  ${ok?"":`<div class="warnline">数据可能过期或出错，先别看。</div>`}</div>`;
+  h+=verdictCard(LG);
+  h+=`<div class="card"><div class="ch"><h2>近 24 小时谁在开仓</h2><span class="sub">按标的和方向合并，不含减仓和掉榜续盯；价格线按 −5% 止损 / +20% 止盈</span><a class="more" href="#ev" data-go="ev">全部动态 →</a></div>`+
+    (sg.length?`<div class="sigs">${sg.slice(0,8).map(g=>{const sl=g.px*(1-0.05*g.d),tp=g.px*(1+0.2*g.d);
+      return`<div class="sig" data-go="mkt|${esc(g.coin)}"><div class="t">${cn(g.coin,g)}<span class="pill ${g.d>0?"L":"S"}">${g.d>0?"做多":"做空"}</span></div>
+      <div class="d"><b>${g.n}</b> 个钱包 · <b>${U(g.sum)}</b><span class="ago"> · ${ago(g.last)}</span></div>
+      <div class="px"><span>现价 <b>${px(g.px)}</b><span class="ago2"> · ${ago(g.last)}</span></span><span>止损 <b class="dn">${px(sl)}</b> · 止盈 <b class="up">${px(tp)}</b></span></div></div>`}).join("")}</div>`:empty("今天很安静","过去 24 小时没有聪明钱包新开仓（≥ 10 万美元才记）。"))+`</div>`;
+  h+=`<div class="card"><div class="ch"><h2>聪明钱押在哪</h2><span class="sub">条 = 多头 / 空头资金；下面的点 = 多头、空头平均成本和现价</span><a class="more" href="#mkt" data-go="mkt">全部标的 →</a></div>${balance((CO||[]).slice(0,8))}</div>`;
+  el.innerHTML=h;bindBal(el)}
+function verdictCard(LG){
+  if(!LG)return`<div class="card vd"><div class="ch"><h2>跟单到底赚不赚</h2></div>${empty("读不到账本",MODE==="static"?"手机版这次导出没带上账本，等下一次（10 分钟内）。":"本机账本读取失败。")}</div>`;
+  const v=LG.verdict||{},days=Math.ceil((new Date(v.date+"T00:00:00+08:00")-Date.now())/864e5);
+  return`<div class="card vd"><div class="ch"><h2>跟单到底赚不赚</h2><span class="sub">只看事先登记好的那一种 · ${v.final?"已正式检验":"离正式检验还有 "+days+" 天"}</span></div><div class="head">${esc(v.head||"")}</div>`+
+    (v.items||[]).map(x=>`<div class="vi"><span class="nm">${esc(x.name.replace("S1","一个钱包开仓 →"))}</span><span class="prog" title="只表示样本够不够，不代表结论"><i style="width:${Math.min(100,x.n/30*100)}%"></i></span><span class="sub n">样本 ${x.n}/30${x.n>=30?" 已够":""}</span><span class="st ${esc(x.status)}">${esc(x.status)}</span><div class="nt">${esc(x.note)}</div></div>`).join("")+
+    `<div class="note" style="margin-top:4px">标准：${esc(v.rule||"")}。"同期超额" = 比同一段时间随便什么时候做同方向多赚多少（扣掉行情本身）。</div></div>`}
+function balance(rows,goMkt=true){if(!rows||!rows.length)return empty("暂无持仓数据","监控刚启动或筛选条件下没有钱包持仓。");
+  const mx=Math.max(...rows.map(x=>Math.max(x.long,x.short)))||1;const sq=v=>Math.sqrt(v/mx)*50;
+  return`<div class="balw">`+rows.map(x=>{const ps=[x.lentry,x.sentry,x.mark].filter(v=>v),lo=Math.min(...ps),hi=Math.max(...ps),R=v=>hi>lo?6+(v-lo)/(hi-lo)*88:50;
+    const lw=sq(x.long),sw=sq(x.short);
+    const ac=x.ac||acOf(x.coin),th=innerWidth<760?26:12;
+    return`<div class="bal" data-go="mkt|${esc(x.coin)}"><div class="c1">${cn(x.coin,x)}<small><span class="acm" style="color:${ACC[ac]||"var(--t3)"}">${ac!=="加密"?esc(ac)+" ":""}</span><span class="${C(x.chg)}">${P(x.chg)}</span></small></div>
+    <div style="min-width:0"><div class="bb"><span class="mid"></span><i style="right:50%;width:${lw}%;background:var(--up)">${lw>th?`<span class="lb" style="right:0">${x.nl} 人</span>`:""}</i><i style="left:50%;width:${sw}%;background:var(--dn)">${sw>th?`<span class="lb">${x.ns} 人</span>`:""}</i></div>
+    ${ruler([[x.lentry,"多","var(--up)"],[x.sentry,"空","var(--dn)"],[x.mark,"现","var(--t2)"]],R)}</div>
+    <div class="v n"><span class="up">多 ${U(x.long)}</span><br><span class="dn">空 ${U(x.short)}</span><br><span class="t3">浮盈 <span class="${C(x.upnl)}">${U(x.upnl)}</span></span></div></div>`}).join("")+`</div>`}
+function ruler(pts,R){pts=pts.filter(p=>p[0]).map(p=>[Math.max(4,Math.min(96,R(p[0]))),...p]).sort((a,b)=>a[0]-b[0]);let h='<span class="ln"></span>',last=-99,row=0,mr=0;
+  for(const [pos,v,t,c] of pts){row=pos-last<(innerWidth<760?30:16)?row+1:0;last=pos;mr=Math.max(mr,row);h+=`<b class="dt" style="left:${pos}%;background:${c}"></b><em style="left:${Math.max(8,Math.min(92,pos))}%;color:${c};top:${11+row*12}px">${t} ${px(v)}</em>`}
+  return`<div class="rul" style="height:${26+mr*12}px">${h}</div>`}
+function bindBal(){}
+/* ---------- 标的 ---------- */
+let MK="",MQ="",MAC="",MALL=false;
+async function dMkt(el){
+  const CO=(await get("cons",""))||[];let T=top20();
+  if(!T)T=CO.slice(0,20).map(r=>({coin:r.coin,name:r.name,ac:r.ac,alias:r.alias,mark:r.mark,chg:r.chg,vol:r.gross}));
+  T=[...T].sort((a,b)=>((a.ac||acOf(a.coin))==="加密"?0:1)-((b.ac||acOf(b.coin))==="加密"?0:1)||(b.vol||0)-(a.vol||0));
+  let chips=`<button class="chip all ${MK?"":"on"}" data-c="">全部</button>`,sep=false;
+  for(const t of T){const cr=(t.ac||acOf(t.coin))==="加密";if(!cr&&!sep){chips+='<span class="chipsep"></span>';sep=true}
+    chips+=`<button class="chip ${MK===t.coin?"on":""}" data-c="${esc(t.coin)}">${cn(t.coin,t)}<small class="${C(t.chg)}">${P(t.chg)} <span class="t3">· ${U(t.vol)}</span></small></button>`}
+  let h=`<div class="chips" id="mchips">${chips}</div><div class="srch"><input id="mq" placeholder="搜标的：BTC、NVDA、黄金…" value="${esc(MQ)}" list="mql"><datalist id="mql">${CO.map(r=>`<option value="${esc(r.name||disp(r.coin))}">`).join("")}</datalist></div>`;
+  if(!MK){const acs=["","加密","美股","指数","商品","ETF"];let rows=CO.filter(r=>(!MAC||(r.ac||acOf(r.coin))===MAC||(MAC==="ETF"&&(r.ac||acOf(r.coin))==="外汇"))&&(!MQ||(r.name||disp(r.coin)).toLowerCase().includes(MQ.toLowerCase())));
+    h+=`<div class="card"><div class="ch"><h2>全部标的多空</h2><span class="sub">${rows.length} 个 · 点一行看谁在押</span></div><div class="bar">${seg("mac",acs.map(a=>[a,a||"全部"]),MAC)}</div>${balance(rows.slice(0,MALL?400:30))}${rows.length>30&&!MALL?`<button class="more2" id="mall">展开全部 ${rows.length} 个</button>`:""}</div>
+    <div class="note">只当风向参考：账本里"3 个钱包同时开同方向"这类信号目前并没有赚钱。很多大户是对冲或做市库存，单看一边容易误读。</div>`;
+    el.innerHTML=h;onSeg(el,"mac",v=>{MAC=v;dMkt(el)});const ma=$("#mall");if(ma)ma.onclick=()=>{MALL=true;dMkt(el)}}
+  else{el.innerHTML=h+skel(140,200);const M=await get("market",MK);el.innerHTML=h+(M?mktDetail(M,await scanMap()):`<div class="card">${empty("这个标的现在没有数据",`聪明钱包现在都没有 ${esc(disp(MK))} 的仓位，或者它不在前 20 里（手机版只导出前 20 标的的详情）。`)}</div>`)}
+  el.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{MK=b.dataset.c;SUB=MK;setHash();dMkt(el)});
+  const on=el.querySelector(".chip.on");if(on&&MK){const s=$("#mchips");s.scrollLeft=Math.max(0,on.offsetLeft-s.offsetLeft-16)}
+  const q=$("#mq");q.onchange=()=>{MQ=q.value.trim();const hit=CO.find(r=>(r.name||disp(r.coin)).toLowerCase()===MQ.toLowerCase()||r.coin.toLowerCase()===MQ.toLowerCase());if(hit){MK=hit.coin;MQ="";SUB=MK;setHash()}dMkt(el)}}
+function mktDetail(M,SM){const c=M.ctx||{},r=M.cons,tot=r?(r.long+r.short):0,lp=tot?r.long/tot*100:50,coin=M.coin;
+  const t=M.name?M:{name:disp(coin),ac:acOf(coin),alias:ALIAS[disp(coin)]||""};
+  let h=`<div class="card"><div class="mh"><div><div class="ttl">${cn(coin,t)}</div><div class="al">${esc(coin)}${t.alias?" · "+esc(t.alias):""}</div></div>
+    <div class="pxb"><div class="p n">${px(c.mark)}</div><div class="c ${C(c.chg)}">${P(c.chg,2)} <span class="t3">24h</span></div></div></div>
+    <div class="stats"><div><div class="k">24h 成交额</div><div class="v n">${U(c.vol)}</div></div><div><div class="k">未平仓量</div><div class="v n">${U(c.oi)}</div></div><div><div class="k">资金费 / 小时</div><div class="v n">${c.funding!=null?(c.funding*100).toFixed(4)+"%":"—"}</div></div><div><div class="k">聪明钱净仓</div><div class="v n ${C(r&&r.net)}">${r?U(r.net):"—"}</div></div></div></div>`;
+  if(r){const pts=[[r.lentry,"多头成本","var(--up)"],[r.sentry,"空头成本","var(--dn)"],[c.mark||r.mark,"现价","var(--t1)"]].filter(p=>p[0]);const vs=pts.map(p=>p[0]),lo=Math.min(...vs),hi=Math.max(...vs),pad=(hi-lo)*.25||lo*.01;
+    const R=v=>8+(v-(lo-pad))/((hi+pad)-(lo-pad))*84;let last=-99,flip=false;
+    const em=pts.map(p=>[R(p[0]),...p]).sort((a,b)=>a[0]-b[0]).map(([pos,v,l,col])=>{flip=pos-last<(innerWidth<760?24:10)?!flip:false;last=pos;const d=(c.mark&&l!=="现价")?((c.mark/v-1)*(l==="多头成本"?1:-1)):null;
+      return`<em class="${flip?"lo":""}" style="left:${pos}%;color:${col}"><b>${px(v)}</b><span>${l}${d!=null?" "+P(d):""}</span></em>`}).join("");
+    h+=`<div class="card"><div class="ch"><h2>多空力量</h2><span class="sub">聪明钱包在这个标的上的资金；成本标尺上的 % = 该方向现在平均浮盈</span></div>
+    <div class="power"><div class="lr"><span><b class="up n">${U(r.long)}</b> <span class="t3">多 · ${r.nl} 人</span></span><span style="text-align:right"><span class="t3">${r.ns} 人 · 空</span> <b class="dn n">${U(r.short)}</b></span></div>
+    <div class="pbar"><i style="width:${lp}%;background:var(--up)"></i><i style="flex:1;background:var(--dn)"></i></div></div>
+    <div class="rul2 ${em.includes('class="lo"')?"lo2":""}"><span class="ln"></span>${em}</div></div>`}
+  const H=(M.holders||[]).filter(x=>Math.abs(x.ntl||0)>=1e4);
+  h+=`<div class="card"><div class="ch"><h2>谁在押</h2><span class="sub">${H.length} 个钱包 · 按仓位大小；点分数看为什么是聪明钱</span></div>`+(H.length?`<div class="lst">
+    <div class="r hold th"><span class="hh">分数</span><span class="hh">钱包</span><span class="hh">方向</span><span class="hh num">仓位</span><span class="hh num c5">成本</span><span class="hh num c6">杠杆</span><span class="hh num c7">离爆仓 / 浮盈</span></div>`+
+    H.map(x=>{const s=SM[x.addr],sc=x.score!=null?x.score:s&&s.score,ex=x.expert||(s&&s.expert),mk=c.mark,lq=x.liq_dist!=null?Math.abs(x.liq_dist):x.liq&&mk?Math.abs(x.liq/mk-1):null;
+      return`<div class="r hold">${badge(x.addr,sc,ex)}<span class="wl">${whoH(x.addr,x.who)}${xpH(ex)}</span><span><span class="pill ${x.ntl>0?"L":"S"}">${x.ntl>0?"多":"空"}</span></span>
+      <span class="num n">${U(Math.abs(x.ntl))}</span><span class="num n c5">${px(x.entry)}</span><span class="num n c6">${x.lev?x.lev+"x":"—"}</span>
+      <span class="num n c7"><span class="mo">成本 ${px(x.entry)} · ${x.lev?x.lev+"x":"—"} · </span><span style="${lq!=null&&lq<0.1?"color:var(--warn);font-weight:650":""}">离爆仓 ${lq==null?"—":lq>1?"很远":(lq*100).toFixed(0)+"%"}</span> · <span class="${C(x.upnl)}">${U(x.upnl)}</span></span></div>`}).join("")+`</div>`:empty("没人押","监控中的聪明钱包现在都没有这个标的的仓位。"))+`</div>`;
+  const E=groupEv(M.events||[]).slice(0,30);
+  h+=`<div class="g2"><div class="card"><div class="ch"><h2>近 24 小时动作</h2><span class="sub">${(M.events||[]).length} 条</span></div>${E.length?`<div class="lst">${E.map(g=>evG(g,SM,true)).join("")}</div>`:empty("24 小时内没人动","没有 ≥ 10 万美元的开、加、减、平仓。")}</div>`;
+  const X=M.experts||[];
+  h+=`<div class="card"><div class="ch"><h2>这个标的专家</h2><span class="sub">挑人时的成绩 · 不算证明</span></div>${X.length?`<div class="lst">${X.slice(0,12).map(x=>{const s=SM[x.addr];
+    return`<div class="r" style="grid-template-columns:auto minmax(0,1fr) auto"><span>${badge(x.addr,s?s.score:null,{rank:x.rank})}</span><span class="wl">${whoH(x.addr,s&&s.name||("专家 #"+x.rank+" "+S(x.addr)))}</span>
+    <span class="num ghost n" style="font-size:12px">${x.n} 笔 · 胜率 ${(x.win*100).toFixed(0)}% · <b class="${C(x.pnl)}" style="color:inherit">${U(x.pnl)}</b></span></div>`}).join("")}</div>`:empty("还没有这个标的的专家","专家名单每天北京 05:00 更新；要在前 20 标的上平仓 ≥ 20 笔、分布 ≥ 5 天才算。")}</div></div>`;
+  if(M.partial)h+=`<div class="note">这个标的的完整详情还没生成，先用持仓和动态拼出简版（没有成交额等数据）。</div>`;
+  return h}
+/* ---------- 动态 ---------- */
+let EF={act:1,fol:0,min:10,coin:"",ac:""};
+let GID=0;
+function groupEv(list){const out=[],open={};   // 同钱包+同标的+同动作，30 分钟内连在一起的合并成一行
+  for(const e of list){const k=e.addr+"|"+e.coin+"|"+e.kind,g=open[k];
+    if(g&&g.t0-e.t<=1800){g.items.push(e);g.t0=e.t;g.sum+=e.dntl||0}else{const n={e,items:[e],t0:e.t,sum:e.dntl||0};open[k]=n;out.push(n)}}
+  return out}
+function evG(g,SM,compact){if(g.items.length===1)return evRow(g.e,SM,compact);const id="eg"+(++GID);
+  return evRow(g.e,SM,compact,g,id)+`<div class="lst evd" id="${id}" hidden>${g.items.map(e=>evRow(e,SM,compact)).join("")}</div>`}
+function evRow(e,SM,compact,g,id){const u=isUp(e.kind),s=SM[e.addr],ex=(e.srcs||[]).filter(x=>x!==AUTO);
+  return`<div class="r ev ${compact?"cp":""} ${g?"grp":""}" ${id?`data-x="${id}" title="点开看每一笔"`:""}><div class="tm"><b>${hm(e.t)}</b>${compact?"":`<span class="ag">${ago(e.t)}</span>`}</div>
+    <div class="wl">${badge(e.addr,s?s.score:null,s&&s.expert)}${whoH(e.addr,e.who)}${ex.map(x=>`<span class="tag">${esc(x)}</span>`).join("")}</div>
+    <div class="ac2">${actH(e.kind)}${g?`<span class="xn">×${g.items.length}</span>`:""}${compact?"":cn(e.coin,e)}</div>
+    <div class="amt"><b class="n">${g?"共 ":""}${U(g?g.sum:e.dntl)}</b><div class="n">${g?`${hm(g.t0)} 起 · `:""}@ ${px(e.px)}<span class="hm2">${e.sz?` · 现${e.sz>0?"多":"空"} ${U(e.ntl)}`:" · 已清仓"}</span></div></div></div>`}
+async function dEv(el){const [EV,SM]=await Promise.all([get("events"),scanMap()]),ev=EV||[];
+  const coins=[...new Set(ev.map(e=>e.coin))].sort();
+  const r=ev.filter(e=>(!EF.act||isOpen(e.kind))&&(EF.fol||!((e.srcs||[]).length===1&&e.srcs[0]===FOLLOW))&&e.dntl>=EF.min*1e4&&(!EF.coin||e.coin===EF.coin)&&(!EF.ac||(EF.ac==="加密")===((e.ac||acOf(e.coin))==="加密")));
+  const G=groupEv(r),nf=(EF.act?0:1)+(EF.ac?1:0)+(EF.coin?1:0)+(EF.min!==10?1:0)+(EF.fol?1:0);
+  el.innerHTML=`<div class="bar"><button class="fbtn" id="efb">筛选${nf?` · ${nf}`:""} ▾</button><div class="efl ${EF.open?"open":""}">${seg("ea",[["1","开仓/加仓/反手"],["0","全部"]],EF.act)}${seg("eac",[["","全部"],["加密","加密"],["x","美股/商品等"]],EF.ac)}
+    <select id="ec"><option value="">全部标的</option>${coins.map(c=>`<option value="${esc(c)}" ${c===EF.coin?"selected":""}>${esc(disp(c))}</option>`).join("")}</select>
+    <label class="ck">≥ <input id="em" type="number" value="${EF.min}" style="width:64px"> 万美元</label><label class="ck"><input type="checkbox" id="ef" ${EF.fol?"checked":""}> 含掉榜续盯</label></div><span class="sub" style="margin-left:auto">${G.length} 行 · ${r.length} 条动作${MODE==="static"?" · 手机版只有近 24 小时":""}</span></div>
+    <div class="card">${G.length?`<div class="lst">${G.slice(0,EF.lim||150).map(g=>evG(g,SM)).join("")}</div>${G.length>(EF.lim||150)?`<button class="more2" id="emore">再显示 150 条</button>`:""}`:empty("没有符合条件的动态","放宽金额门槛、或者切到「全部」看看减仓和平仓。")}</div>
+    <div class="note">同一钱包、同一标的、同一动作 30 分钟内连续的合并成一行（×次数），点开看每一笔。只标例外的来源（掉榜续盯、前20专家、你手动导入的）；没有标签的就是自动榜单。</div>`;
+  $("#efb").onclick=()=>{EF.open=!EF.open;el.querySelector(".efl").classList.toggle("open",EF.open)};
+  onSeg(el,"ea",v=>{EF.act=+v;dEv(el)});onSeg(el,"eac",v=>{EF.ac=v==="x"?"x":v;dEv(el)});
+  $("#ef").onchange=e=>{EF.fol=e.target.checked?1:0;dEv(el)};$("#ec").onchange=e=>{EF.coin=e.target.value;dEv(el)};$("#em").onchange=e=>{EF.min=+e.target.value||0;dEv(el)};
+  const m=$("#emore");if(m)m.onclick=()=>{EF.lim=(EF.lim||150)+150;dEv(el)}}
+/* ---------- 钱包：名单｜筛子｜专家 ---------- */
+let WS="list",WV="all",WQ="",WK="score",WN=100;
+async function dWal(el){
+  const head=`<div class="bar">${seg("ws",[["list","名单"],["sieve","筛子"],["experts","专家"]],WS).replace('class="seg"','class="seg big"')}</div>`;
+  const body=WS==="sieve"?await walSieve():WS==="experts"?await walExperts():await walList();
+  el.innerHTML=head+body;onSeg(el,"ws",v=>{WS=v;SUB=v==="list"?"":v;setHash();dWal(el)});
+  if(WS==="list"){onSeg(el,"wv",v=>{WV=v;WN=100;dWal(el)});$("#wq").onchange=e=>{WQ=e.target.value.trim().toLowerCase();dWal(el)};$("#wk").onchange=e=>{WK=e.target.value;dWal(el)};const m=$("#wmore");if(m)m.onclick=()=>{WN+=100;dWal(el)}}
+  if(WS==="sieve"){const d=$("#gd");if(d)d.ontoggle=null}}
+async function walList(){const sc=(await get("scan"))||{rows:[]},EM=await expMap();let rows=sc.rows||[];
+  if(WV==="watch")rows=rows.filter(x=>x.watched);if(WV==="manual")rows=rows.filter(x=>x.manual);if(WV==="expert")rows=rows.filter(x=>x.expert||EM[x.addr]);
+  if(WQ)rows=rows.filter(x=>x.addr.includes(WQ)||(x.name||"").toLowerCase().includes(WQ));
+  const kf={score:x=>x.score,m:x=>x.m,mroi:x=>x.mroi,ntl:x=>x.ntl??-1,upnl:x=>x.upnl,av:x=>x.av,st:x=>x.st&&x.st[0]}[WK];rows=[...rows].sort((a,b)=>(kf(b)??-1e18)-(kf(a)??-1e18));
+  const vs=[["all","全部"],["watch","在盯的"],["expert","专家"]];if(MODE==="live")vs.push(["manual","手动关注"]);
+  return`<div class="bar">${seg("wv",vs,WV)}<input id="wq" placeholder="搜地址 / 名字" value="${esc(WQ)}" style="flex:1 1 140px"><select id="wk">${[["score","按评分"],["st","按稳健分"],["m","按 30 天赚"],["mroi","按 30 天收益率"],["ntl","按现在持仓"],["upnl","按浮盈亏"],["av","按本金"]].map(([k,t])=>`<option value="${k}" ${k===WK?"selected":""}>${t}</option>`).join("")}</select></div>
+  <div class="card"><div class="ch"><h2>聪明钱名单</h2><span class="sub">${rows.length} 个 · 分数 = 赚得多不多，<b style="color:var(--t2)">稳健 = 合约赚得稳不稳</b>（回撤、盈利双周、去掉最好几段），点分数看拆解，<b style="color:var(--t2)">点钱包或持仓看每单盈亏</b>；★ = 正在盯</span></div>${rows.length?`<div class="lst">
+  <div class="r wr th"><span>分数</span><span>稳健</span><span>钱包</span><span class="num">30 天</span><span class="num c4">本金</span><span class="c5">现在持仓盈亏</span></div>`+
+  rows.slice(0,WN).map(x=>{const e=EM[x.addr],ex=x.expert||e,sp=e?(e.coins||[]).slice(0,3):[];
+    return`<div class="r wr">${badge(x.addr,x.score,ex)}${sBadge(x.addr,x.st)}<span class="nm2"><span class="wl">${whoH(x.addr,(x.watched?"★ ":"")+(x.name||"#"+x.rank))}${xpH(ex)}</span><span class="a">${S(x.addr)}${sp.length?` · 擅长 ${sp.map(c=>esc(c.name||disp(c.coin))).join("、")}`:""}</span></span>
+    <span class="num"><b class="${C(x.m)} n">${U(x.m)}</b><br><span class="sub n">${P(x.mroi,0)}</span></span><span class="num n c4">${U(x.av)}<br><span class="sub">${x.lev_eff&&x.ntl>=1e3?x.lev_eff.toFixed(1)+"x":""}</span></span>
+    <span class="tg c5 wpk" ${okA(x.addr)?`data-w="${esc(x.addr)}"`:""}>${x.ntl!=null?((x.upnl!=null&&(x.npos||0)>1?`<span class="pr all"><b class="n ${C(x.upnl)}">${x.upnl>0?"+":""}${U(x.upnl)}</b><span class="sub">${x.npos} 个仓位</span></span>`:"")+(x.top||[]).filter(t=>Math.abs(t[2]||0)>=1e3).map(t=>`<span class="pr">${icon(t[0],1)}<span>${esc(disp(t[0]))}</span>${sq(t[1])}<b class="n tp ${C(t[3])}">${t[3]>0?"+":""}${U(t[3])}</b></span>`).join("")||'<span class="sub">空仓</span>'):'<span class="sub">没在盯</span>'}</span></div>`}).join("")+`</div>${rows.length>WN?`<button class="more2" id="wmore">再显示 100 个（共 ${rows.length}）</button>`:""}`:empty("没有符合条件的钱包",WV==="manual"?"还没有手动关注的地址，在 ⚙ 里可以批量导入。":"换个筛选条件试试。")}</div>`}
+const PARTS=[["a","累计盈利","全部历史赚的美元"],["m","30 天盈利","近 30 天赚的美元"],["mroi","30 天收益率","近 30 天赚的 ÷ 本金"],["w","7 天盈利","近 7 天赚的美元"],["aroi","累计收益率","全部历史赚的 ÷ 本金"],["pos","四段都赚","日 / 周 / 月 / 累计各算 1/4"]];
+const W0={a:30,m:20,mroi:20,w:10,aroi:10,pos:10};
+async function walSieve(){const sc=(await get("scan"))||{},F=sc.funnel,W=sc.weights||W0,c=STAT.cfg||{},groups=await get("groups");
+  const RULE={min_account_value:"钱太少的账户不看",min_alltime_pnl:"历史上没赚够的不看",min_month_pnl:"最近一个月亏钱的不看",require_active:"最近一个月没交易的不看",exclude_mm:`月成交额超过本金 ${c.mm_ratio??100} 倍的多半是做市/刷量`,watch_top:`评分前 ${c.watch_top??80} 名，每 ${c.poll_sec||60} 秒查一次持仓`};
+  let h=`<div class="card"><div class="ch"><h2>筛子：4.8 万个账户怎么变成几十个</h2><span class="sub">每 ${c.scan_min||120} 分钟重扫官方排行榜，按顺序逐层过滤</span></div>`;
+  if(F&&F.length){const mx=Math.log10(F[0].n||1);
+    h+=F.map((f,i)=>{const prev=i?F[i-1].n:null,w=Math.max(3,Math.log10(Math.max(f.n,1))/mx*100);
+      return`<div class="fn ${i===F.length-1?"last":""}"><div class="lb2"><b>${esc(f.label)}</b><span>${esc(RULE[f.rule]||(i?f.rule:"Hyperliquid 官方排行榜"))}</span></div><div class="bar2"><i style="width:${w}%"></i></div><div class="cnt n">${(+f.n).toLocaleString("en-US")}</div><div class="ret n">${prev?(f.n/prev*100).toFixed(f.n/prev<.1?1:0)+"%":""}</div></div>`}).join("")+
+      `<div class="note">条长按对数画（不然最后几层看不见）；右边 % = 这一层留下的比例。</div>`}
+  else h+=empty("漏斗还没算出来","下一次重扫排行榜（每 2 小时一次）后就会显示每一层剩多少人。");
+  h+=`</div><div class="card"><div class="ch"><h2>评分公式</h2><span class="sub">在过了筛子的人里排百分位（0–100），按权重加起来</span></div>`+
+    PARTS.map(([k,n,d])=>`<div class="wt"><div><b>${n}</b><span>${d}</span></div><div class="bar2"><i style="width:${(W[k]||0)/30*100}%"></i></div><div class="num n"><b>${W[k]??"—"}%</b></div></div>`).join("")+
+    `<div class="formula">分数 = ${PARTS.map(([k,n])=>`${W[k]}%×${n}`).join(" + ")}</div><div class="note">只看排行榜上能算的成绩；没看具体交易，所以"会赚钱"可能是运气或者行情。专长（会做哪个标的）在「专家」页另算。</div></div>`;
+  h+=`<div class="card"><div class="ch"><h2>各来源的名单谁更会赚</h2><span class="sub">7 天 / 30 天是挑人时就知道的，只有"加入以后"才公平</span></div>`+
+    (groups&&groups.length?`<div class="srcs">${groups.map(x=>`<div class="src"><h3>${esc(x.src)}<span class="sub">${x.n} 个${x.nodata?` · ${x.nodata} 无数据`:""}</span></h3>
+    <div class="kvl">7 天赚<b class="${C(x.w)} n">${U(x.w)}</b></div><div class="kvl">30 天赚<b class="${C(x.m)} n">${U(x.m)}</b></div>
+    <div class="kvl">加入以后赚<b class="n">${x.src===AUTO||x.src===FOLLOW?'<span class="sub">名单会变</span>':x.nsince?U(x.since):"—"}</b></div><div class="kvl">现在净多空<b class="${C(x.net)} n">${U(x.net)}</b></div></div>`).join("")}</div>`:empty("读不到来源对比",MODE==="static"?"手机版这次导出没带上。":""))+`</div>`;
+  return h}
+async function walExperts(){const E=await get("experts"),SM=await scanMap(),rows=(E&&E.rows)||[];
+  let h="";const fz=E&&E.frozen;
+  h+=`<div class="frz">${fz?`<b>名单已冻结</b> ${esc(fz.date)} · hash <span class="mono">${esc(String(fz.hash).slice(0,12))}</span> · 冻结后的成绩才算检验，2027-02-04 判`:`<b>名单还没冻结</b> 每天重新挑；历史补完、名单稳定后才冻结，冻结后才开始算成绩，2027-02-04 判`}${E&&E.t?`<span style="margin-left:auto">更新于 ${ago(E.t)}</span>`:""}</div>`;
+  if(E&&E.funnel&&E.funnel.length)h+=`<div class="card"><div class="ch"><h2>怎么挑出来的</h2><span class="sub">数据：观察池钱包最近 30 天在前 20 标的上的平仓</span></div><div class="efn">${E.funnel.map(f=>`<span>${esc(f.label)}<b class="n">${(+f.n).toLocaleString("en-US")}</b></span>`).join("")}${/40/.test(E.funnel[E.funnel.length-1].label||"")?"":`<span>按专长分取前 40<b class="n">${rows.length}</b></span>`}</div>
+    <div class="note">一笔 = 一个仓位从开到完全平掉，分批止盈只算一笔；还没平的仓位连浮亏一起算。专长分 = 每笔平均收益率（不算杠杆）× n/(n+30)，笔数少的往 0 收缩。九成以上只做一个方向的不收：分不清是本事还是行情。</div></div>`;
+  h+=`<div class="card"><div class="ch"><h2>专家名单 · 前 40</h2><span class="sub ghost">现有 ${rows.length} 人 · 灰色数字都是挑人时的成绩，不算证明</span></div>`+(rows.length?`<div class="lst">
+    <div class="r exr th"><span>#</span><span>钱包</span><span class="num">专长分</span><span class="num c4">笔数 · PF</span><span class="c5">按标的（挑人时）</span></div>`+
+    rows.map(x=>{const s=SM[x.addr];return`<div class="r exr"><span class="t3 n">${x.rank}</span><span class="wl">${badge(x.addr,s?s.score:null,{rank:x.rank})}${whoH(x.addr,s&&s.name||S(x.addr))}${x.upnl!=null&&x.upnl<0?`<span class="tag" title="现在持仓的浮亏，已算进成绩" style="color:var(--warn)">浮亏 ${U(x.upnl)}</span>`:""}</span>
+    <span class="num ghost"><b class="n">${(+x.score).toFixed(2)}%</b></span><span class="num ghost n c4">${x.n} 笔 · ${x.days} 天<br>PF ${(+x.pf).toFixed(2)} · 胜 ${(x.win*100).toFixed(0)}%</span>
+    <span class="tg c5">${(x.coins||[]).slice(0,4).map(c=>`<span class="tag" title="${c.n} 笔 · 胜率 ${(c.win*100).toFixed(0)}% · PF ${(+c.pf).toFixed(2)}">${esc(c.name||disp(c.coin))} <span class="t3 n">${U(c.pnl)}</span></span>`).join("")}</span></div>`}).join("")+`</div>`:
+    empty(E&&E.recalc?"专家名单重算中":"现在没有人达标",E&&E.recalc?"旧名单把分批止盈当成多笔全胜，已作废；正在按新规则重新拉历史成交。":"每天北京 05:00 左右更新一次。没人达标就空着，不凑数。"))+`</div>`;
+  return h}
+/* ---------- 钱包抽屉（分数徽章点开） ---------- */
+function reason(x,e){if(!x)return"不在当前评分名单里（没过筛子，或者是手动关注 / 掉榜续盯的钱包）。";const p=x.parts;let s=[];
+  if(p){const top=PARTS.filter(([k])=>k!=="pos").map(([k,n])=>[n,p[k]]).sort((a,b)=>b[1]-a[1]).slice(0,2);s.push(top.map(([n,v])=>`${n}超过 ${Math.round(v)}% 的聪明钱`).join("，"));
+    s.push(p.pos>=1?"日、周、月、累计四段都在赚":`四段里 ${Math.round(p.pos*4)} 段在赚`)}
+  else s.push(`评分第 ${x.rank} 名，30 天赚 ${U(x.m)}（${P(x.mroi,0)}）`);
+  if(e)s.push(`也是前 20 标的专家第 ${e.rank} 名`);return s.join("；")+"。"}
+let WT="pos",WA="",WTM=null;
+async function openW(addr,tab){if(!okA(addr))return;addr=addr.toLowerCase();WA=addr;WT=tab||"pos";OPN.clear();clearInterval(WTM);document.body.classList.add("sh");const sh=$("#sheet");sh.innerHTML='<div class="grab"></div>'+skel(40,160);
+  const [SM,EM]=await Promise.all([scanMap(),expMap()]);if(WA!==addr)return;const x=SM[addr]||Object.values(SM).find(r=>r.addr.toLowerCase()===addr),e=EM[addr]||(x&&EM[x.addr]),W=((await get("scan"))||{}).weights||W0;
+  const nm=x?(x.name||"#"+x.rank+" "+S(addr)):S(addr),p=x&&x.parts;
+  let sc=`<div class="why">${reason(x,e||(x&&x.expert))}</div>`;
+  if(p){sc+=`<div class="parts"><div class="pt2 hd"><span>分项</span><span>百分位</span><span style="text-align:right">P</span><span style="text-align:right">权重</span><span style="text-align:right">得分</span></div>`+PARTS.map(([k,n])=>{const v=k==="pos"?p.pos*100:p[k],ct=(W[k]||0)*v/100;
+    return`<div class="pt2"><span>${n}</span><span class="pb"><i style="width:${v}%;${v>=90?"":"opacity:.6"}"></i></span><span class="p n">${k==="pos"?Math.round(p.pos*4)+"/4":Math.round(v)}</span><span class="w n">${W[k]}%</span><span class="ctb n">${ct.toFixed(1)}</span></div>`}).join("")+
+    `<div class="pt2" style="border-top:1px solid var(--line);margin-top:4px;padding-top:8px"><span class="t3">合计</span><span></span><span></span><span></span><span class="ctb n" style="color:var(--t1);font-weight:650">${x.score}</span></div></div>`}
+  else if(x)sc+=`<div class="note">这个钱包暂时只有总分，分项要等下一次重扫排行榜后才有。</div>`;
+  if(x)sc+=steadyH(x);
+  if(x)sc+=`<div class="sec"><h4>排行榜成绩</h4><div class="stats" style="margin-top:0"><div><div class="k">本金</div><div class="v n">${U(x.av)}</div></div><div><div class="k">30 天</div><div class="v n ${C(x.m)}">${U(x.m)}</div></div><div><div class="k">30 天收益率</div><div class="v n ${C(x.mroi)}">${P(x.mroi,0)}</div></div><div><div class="k">累计</div><div class="v n ${C(x.a)}">${U(x.a)}</div></div></div></div>`;
+  if(e&&e.coins)sc+=`<div class="sec"><h4>专长标的 · 挑人时成绩（不算证明）</h4><div class="lst">${e.coins.map(c=>`<div class="r" style="grid-template-columns:minmax(0,1fr) auto auto;gap:12px">${cn(c.coin,c)}<span class="ghost n" style="font-size:12px">${c.n} 笔 · 胜 ${(c.win*100).toFixed(0)}% · PF ${(+c.pf).toFixed(2)}</span><b class="n ${C(c.pnl)}">${U(c.pnl)}</b></div>`).join("")}</div></div>`;
+  sh.innerHTML=`<div class="grab"></div><div class="shh">${x?`<div class="big n">${x.score}</div>`:""}<div class="nm3"><b>${esc(nm)}</b><span class="mono t3">${S(addr)}</span> ${xpH(e||(x&&x.expert))}</div><button class="x" onclick="closeW()" aria-label="关闭">✕</button></div>
+  <div class="wtabs">${[["pos","当前持仓"],["his","历史每单"],["score","评分拆解"]].map(([k,t])=>`<button data-k="${k}">${t}</button>`).join("")}</div>
+  <div id="w_pos"><div class="sk" style="height:180px"></div></div><div id="w_his"><div class="sk" style="height:180px"></div></div><div id="w_score">${sc}</div>
+  <div class="lnks"><button class="b g" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(addr)}');toast('已复制地址')">复制地址</button><a class="b g" style="padding:7px 14px;border-radius:8px;background:var(--in);color:var(--t1)" href="https://hypurrscan.io/address/${esc(addr)}" target="_blank" rel="noopener">Hypurrscan ↗</a>${MODE==="live"?`<button class="b" id="wstar">☆ 加入关注</button>`:""}</div>`;
+  sh.scrollTop=0;const st=$("#wstar");if(st){st.onclick=()=>star(addr);get("watch").then(w=>{if((w||[]).some(r=>r.addr.toLowerCase()===addr))st.remove()})}
+  sh.querySelectorAll(".wtabs button").forEach(b=>b.onclick=()=>wTab(b.dataset.k));
+  $("#w_his").dataset.done="";wTab(WT);if(WT!=="pos")wPos(addr);
+  WTM=setInterval(()=>{if(WT==="pos"&&!document.hidden)wPos(addr)},15000)}
+function wTab(k){WT=k;$$("#sheet .wtabs button").forEach(b=>b.classList.toggle("on",b.dataset.k===k));["pos","his","score"].forEach(t=>$("#w_"+t).hidden=t!==k);
+  if(k==="pos")wPos(WA);if(k==="his"&&!$("#w_his").dataset.done){$("#w_his").dataset.done=1;wHis(WA)}}
+/* 直接问 Hyperliquid 官方接口（公开数据，浏览器可直连），所以手机版也是实时的 */
+async function hl(b){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
+  try{const r=await fetch("https://api.hyperliquid.xyz/info",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b),signal:c.signal});if(!r.ok)throw new Error("HTTP "+r.status);return await r.json()}finally{clearTimeout(t)}}
+const M2=v=>v==null||isNaN(v)?"—":(v>0?"+":v<0?"-":"")+"$"+Math.abs(v).toLocaleString("en-US",{maximumFractionDigits:Math.abs(v)<1000?2:0}),
+  M0=v=>v==null||isNaN(v)?"—":"$"+Math.abs(v).toLocaleString("en-US",{maximumFractionDigits:0}),
+  Q=v=>Math.abs(v).toLocaleString("en-US",{maximumFractionDigits:Math.abs(v)>=1000?0:Math.abs(v)>=1?2:5}),
+  P2=v=>v==null||isNaN(v)?"—":(v>=0?"+":"")+(v*100).toFixed(2)+"%";
+/* 币种图标：Hyperliquid 官网的公开图标，取不到就显示首字母 */
+const icon=(c,sm)=>{const n=disp(c),f=String(c).replace(/^k(?=[A-Z])/,"");return`<span class="ci ${sm?"s":""}">${esc(n.replace(/^k(?=[A-Z])/,"").slice(0,1))}<img loading="lazy" alt="" src="https://app.hyperliquid.xyz/coins/${encodeURIComponent(f).replace("%3A",":")}.svg" onerror="this.remove()"></span>`};
+const sq=L=>`<span class="sq ${L?"L":"S"}">${L?"多":"空"}</span>`;
+/* 近 7 天走势 + 他的开仓价虚线 */
+const KL={};let KQ=Promise.resolve();
+function spark(p){const k=KL[p.coin];if(!k||k.length<5)return"";const W=150,H=56,v=[...k,p.mark||k[k.length-1]],lo=Math.min(...v,p.entry),hi=Math.max(...v,p.entry),y=q=>4+(hi-q)/((hi-lo)||1)*(H-8),x=i=>i/(v.length-1)*W;
+  const c=p.upnl>=0?"var(--up)":"var(--dn)",ln=v.map((q,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(q).toFixed(1)).join(""),ye=y(p.entry).toFixed(1);
+  return`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="近 7 天走势，虚线是开仓价"><path d="${ln}L${W} ${ye}L0 ${ye}Z" fill="${c}" opacity=".13"/><line x1="0" x2="${W}" y1="${ye}" y2="${ye}" stroke="var(--y)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><path d="${ln}" fill="none" stroke="${c}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`}
+let PS=[],IOB=null;const OPN=new Set();
+function watchSpk(addr){if(IOB)IOB.disconnect();IOB=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;IOB.unobserve(e.target);const c=e.target.dataset.c;if(KL[c])return;KL[c]=[];
+    KQ=KQ.then(async()=>{if(WA!==addr){delete KL[c];return}try{const t=Date.now(),r=await hl({type:"candleSnapshot",req:{coin:c,interval:"2h",startTime:t-7*864e5,endTime:t}});KL[c]=r.map(q=>+q.c)}catch(err){delete KL[c];return}
+      const el=[...$$("#w_pos .spk")].find(q=>q.dataset.c===c),p=PS.find(q=>q.coin===c);if(el&&p)el.innerHTML=spark(p)})}),{root:$("#sheet"),rootMargin:"150px"});
+  $$("#w_pos .spk").forEach(q=>IOB.observe(q))}
+function parsePos(states){return states.flatMap(s=>(s.assetPositions||[]).map(a=>{const p=a.position,sz=+p.szi;return{coin:p.coin,sz,lev:p.leverage.value,cross:p.leverage.type==="cross",entry:+p.entryPx,val:+p.positionValue,mark:sz?+p.positionValue/Math.abs(sz):null,
+  upnl:+p.unrealizedPnl,roe:+p.returnOnEquity,liq:p.liquidationPx?+p.liquidationPx:null,mgn:+p.marginUsed,fund:p.cumFunding?-p.cumFunding.sinceOpen:null}})).filter(p=>p.sz)}
+async function wPos(addr){const el=$("#w_pos");let ps,when="实时 · 每 15 秒刷新",av=null;
+  try{const st=await Promise.all([hl({type:"clearinghouseState",user:addr}),hl({type:"clearinghouseState",user:addr,dex:"xyz"})]);ps=parsePos(st);av=st.reduce((t,s)=>t+(+((s.marginSummary||{}).accountValue)||0),0)}
+  catch(err){if(WA!==addr||el.dataset.ok===addr)return;               // 已经有实时数据时，一次刷新失败就保留旧的
+    try{if(MODE==="live"){const d=await api("/api/wallet?addr="+addr);ps=Object.entries(d.state.pos||{}).map(([c,q])=>({coin:c,sz:q.sz,lev:q.lev,cross:q.ltype==="cross",entry:q.entry,val:Math.abs(q.val),mark:q.val/q.sz?Math.abs(q.val/q.sz):null,upnl:q.upnl,roe:q.roe,liq:q.liq,mgn:q.lev?Math.abs(q.val)/q.lev:null}));when="来自本机监控"}
+      else{const f=await fetch("pos.json?v="+Date.now(),{cache:"no-store"}).then(r=>r.json()),r=f.w[addr];if(!r)throw 0;ps=r.map(q=>({coin:q[0],sz:q[1],entry:q[2],val:q[3],upnl:q[4],lev:q[5],cross:!!q[6],liq:q[7],roe:q[8],mark:q[3]/Math.abs(q[1]),mgn:q[3]/q[5]}));when="连不上官方接口，这是 "+ago(f.t)+"的数据"}}
+    catch(e2){el.innerHTML=empty("读不到持仓","连不上 Hyperliquid 官方接口，稍后再点开试试。");return}}
+  if(WA!==addr)return;if(av!=null)el.dataset.ok=addr;
+  ps.sort((a,b)=>b.val-a.val);PS=ps;const tot=ps.reduce((t,p)=>t+p.upnl,0),win=ps.filter(p=>p.upnl>0).length,lv=ps.reduce((t,p)=>t+(p.sz>0?p.val:0),0),sv=ps.reduce((t,p)=>t+(p.sz<0?p.val:0),0),lp=Math.round(lv/((lv+sv)||1)*100);
+  el.innerHTML=(ps.length?`<div class="tot2"><div class="k">总浮盈亏</div><div class="tv n ${C(tot)}">${M2(tot)}</div><div class="lsb">${lv?`<i style="flex:${lv}"></i>`:'<i style="display:none"></i>'}${sv?`<i style="flex:${sv}"></i>`:""}</div>
+    <div class="lsl"><span>做多 ${lp}%</span><span>${ps.length} 个仓位，${win} 赚 ${ps.length-win} 亏</span><span>做空 ${100-lp}%</span></div></div>
+  <div class="pcs">${ps.map(p=>{const L=p.sz>0,lq=p.liq&&p.mark?Math.abs(p.liq/p.mark-1):null;return`<div class="pc ${OPN.has(p.coin)?"open":""}" data-pc="${esc(p.coin)}">
+    <div class="ph">${icon(p.coin)}${cn(p.coin)}${sq(L)}<span class="lev">${p.cross?"全仓":"逐仓"} ${p.lev}x</span>${lq!=null&&lq<.15?`<span class="lqw">离强平 ${(lq*100).toFixed(0)}%</span>`:""}<span class="rt">⌄</span></div>
+    <div class="pm"><div><div class="tv n ${C(p.upnl)}">${M2(p.upnl)}</div><div class="re n ${C(p.roe)}">${P2(p.roe)}</div></div><div class="spk" data-c="${esc(p.coin)}">${spark(p)}</div></div>
+    <div class="pg"><div><div class="k">开仓价格</div><div class="n">${px(p.entry)}</div></div><div><div class="k">标记价格</div><div class="n">${px(p.mark)}</div></div><div><div class="k">强平价格</div><div class="n" style="${lq!=null&&lq<.15?"color:var(--warn)":""}">${p.liq?px(p.liq):"—"}</div></div>
+    <div><div class="k">持仓价值</div><div class="n">${M0(p.val)}</div></div><div><div class="k">保证金</div><div class="n">${M0(p.mgn)}</div></div><div><div class="k">资金费</div><div class="n ${C(p.fund)}">${p.fund!=null?M2(p.fund):"—"}</div></div></div></div>`}).join("")}</div>`:empty("空仓","这个钱包现在没有合约持仓。"))+
+    `<div class="note">${when}。点一下仓位看价格、保证金和强平价。小图是近 7 天走势，<span style="color:var(--y)">黄色虚线</span>是他的开仓价。回报率含杠杆；盈亏不含手续费和资金费；只含主交易所和 xyz。</div>`;
+  el.querySelectorAll(".pc").forEach(q=>q.onclick=()=>{const c=q.dataset.pc;OPN.has(c)?OPN.delete(c):OPN.add(c);q.classList.toggle("open")});watchSpk(addr)}
+/* 成交 → 每单：一个仓位从开到完全平掉算一单，中间分批平合并；用成交前持仓 startPosition 判断开始和结束 */
+function orders(fills){const cur={},out=[],eps=1e-7;
+  const mk=(c,d,part)=>({coin:c,d,part,t0:null,t1:null,xq:0,xv:0,pnl:0,fee:0,n:0,done:false});
+  for(const f of [...fills].sort((a,b)=>a.time-b.time||a.tid-b.tid)){const c=f.coin;if(!c||c[0]==="@"||c[0]==="#"||c.includes("/"))continue;
+    const sz=+f.sz,sd=f.side==="B"?1:-1,sp=+f.startPosition,p=+f.px,fee=+f.fee||0,q=sp*sd<0?Math.min(Math.abs(sp),sz):0,op=sz-q;let o=cur[c];if(!sz)continue;
+    if(q>0){const d=Math.sign(sp);if(!o||o.d!==d)o=cur[c]=mk(c,d,true);o.xq+=q;o.xv+=q*p;o.pnl+=+f.closedPnl||0;o.fee+=fee*q/sz;o.t1=f.time;o.n++;if(!out.includes(o))out.push(o);
+      if(Math.abs(sp)-q<=eps*Math.abs(sp)){o.done=true;delete cur[c];o=null}}
+    if(op>eps*sz){if(!o||o.d!==sd||Math.abs(sp)<=eps*sz)o=cur[c]=mk(c,sd,q===0&&Math.abs(sp)>eps*sz);if(o.t0==null)o.t0=f.time;o.fee+=fee*op/sz}}
+  return out.map(o=>{const exit=o.xv/o.xq,entry=exit-o.d*o.pnl/o.xq,net=o.pnl-o.fee;return{...o,exit,entry,net,ret:net/(entry*o.xq)}}).sort((a,b)=>b.t1-a.t1)}
+const durH=ms=>{const m=ms/6e4;return m<60?Math.max(1,Math.round(m))+" 分钟":m<2880?(m/60).toFixed(m<600?1:0)+" 小时":(m/1440).toFixed(1)+" 天"};
+let HN2=30;
+async function wHis(addr){const el=$("#w_his");let fs;try{fs=await hl({type:"userFills",user:addr,aggregateByTime:true})}catch(err){if(WA===addr){el.dataset.done="";el.innerHTML=empty("读不到成交记录","连不上 Hyperliquid 官方接口，切走再点回来重试。")}return}
+  if(WA!==addr)return;HN2=30;const os=orders(fs),t0=fs.length?Math.min(...fs.map(f=>f.time)):0,done=os.filter(o=>o.done);
+  const draw=()=>{const sum=os.reduce((t,o)=>t+o.net,0),w=done.filter(o=>o.net>0),l=done.filter(o=>o.net<=0),avg=a=>a.length?a.reduce((t,o)=>t+o.net,0)/a.length:null;
+    const wr=done.length?w.length/done.length*100:null;
+    el.innerHTML=(os.length?`<div class="tot2"><div class="k">已实现盈亏</div><div class="tv n ${C(sum)}">${M2(sum)}</div>${wr!=null?`<div class="lsb">${w.length?`<i style="flex:${w.length}"></i>`:'<i style="display:none"></i>'}${l.length?`<i style="flex:${l.length}"></i>`:""}</div><div class="lsl"><span>赚 ${w.length} 单${avg(w)!=null?" · 平均 "+U(avg(w)):""}</span><span>胜率 ${wr.toFixed(0)}%</span><span>亏 ${l.length} 单${avg(l)!=null?" · 平均 "+U(avg(l)):""}</span></div>`:""}</div>
+    <div class="lst">${os.slice(0,HN2).map(o=>`<div class="r od"><div class="o1"><span class="ph">${icon(o.coin)}${cn(o.coin)}${sq(o.d>0)}<span class="lev">${o.done?"已平仓":"部分平仓"}</span></span><span class="t3">${tm(o.t1/1000)} 平${o.t0&&!o.part?" · 拿了 "+durH(o.t1-o.t0):""}</span></div>
+      <div class="num"><b class="n ${C(o.net)}">${M2(o.net)}</b><br><span class="n ${C(o.ret)}">${P2(o.ret)}</span></div>
+      <div class="pg"><div><div class="k">开仓均价</div><div class="n">${px(o.entry)}</div></div><div><div class="k">平仓均价</div><div class="n">${px(o.exit)}</div></div><div><div class="k">平掉的价值</div><div class="n">${M0(o.entry*o.xq)}</div></div><div><div class="k">开仓时间</div><div class="n">${o.t0&&!o.part?tm(o.t0/1000):"更早"}</div></div><div><div class="k">平仓时间</div><div class="n">${tm(o.t1/1000)}</div></div><div><div class="k">手续费</div><div class="n">${M2(-o.fee)}</div></div></div></div>`).join("")}</div>${os.length>HN2?`<button class="more2" id="hmore">再显示 30 单（共 ${os.length}）</button>`:""}`:empty("最近没有平仓","最近的成交里只有开仓，或者只做现货。"))+
+    `<div class="note">一个仓位从开到完全平掉算一单，分批止盈合并成一单。盈亏已扣手续费，不含资金费；百分比是<b>不算杠杆</b>的涨跌收益。官方只给最近 2000 条成交${t0?`，这里从 ${tm(t0/1000)} 开始`:""}，交易越频繁的钱包能看到的天数越短；"更早"= 开仓在这之前，"部分平仓"= 还拿着一部分。</div>`;
+    el.querySelectorAll(".od").forEach(q=>q.onclick=()=>q.classList.toggle("open"));const b=$("#hmore");if(b)b.onclick=()=>{HN2+=30;draw()}};draw()}
+function closeW(){WA="";clearInterval(WTM);document.body.classList.remove("sh");if(location.hash.includes("~"))history.replaceState(null,"",location.hash.split("~")[0])}
+$("#scrim").onclick=closeW;document.addEventListener("keydown",e=>{if(e.key==="Escape")closeW()});
+async function star(a){const n=prompt("加入关注，备注（可空）：","");if(n===null)return;await api("/api/watch",{addr:a,note:n});CACHE={};closeW();render(false)}
+/* ---------- 战绩 ---------- */
+let PD="1";
+const HN={"60":"1 小时","240":"4 小时","1440":"24 小时","4320":"72 小时","follow":"跟着它平"};
+const CN={S1:"一个钱包开仓",S2:"重仓开仓（≥本金 30%）",S3:"3 个钱包同时开",S4:"3 个钱包同时撤（反着做）"};
+function heat(LG,cells,H,classes,cnt,suffix,pre){
+  const lvl=v=>{const a=Math.abs(v||0);return a<0.002?1:a<0.005?2:3};
+  const cell=(k,side,h)=>{const key=`${k}|${PD}|${h}|${side}`,c=cells[key];if(!c)return`<div class="cell na">—</div>`;
+    const isPre=pre&&pre.has(key),t=h==="follow"?null:(c.exc_t),strong=t!=null&&Math.abs(t)>=2;
+    const it=isPre?(LG.verdict.items.find(x=>x.key===key)||{}):null;
+    return`<div class="cell ${(c.net_mean||0)>=0?"u":"d"}${lvl(c.net_mean)} ${isPre?"pre":""}"><div class="nv n ${C(c.net_mean)}">${P(c.net_mean,2)}</div><div class="t3 n">${c.n} 次</div>
+      <div class="${strong?"ex":"weak"} n"><span class="exl">同期 </span>${P(c.exc_mean,2)}${t!=null?" · t "+t.toFixed(1):""}</div>${isPre?`<div class="pt"><span class="pl">预先登记 · ${esc(it.status||"")}</span><span class="ps">预登记</span></div>`:""}</div>`};
+  return`<div class="hm" style="--nc:${H.length}"><div class="hr"><span class="hd l0">信号</span>${H.map(h=>`<span class="hd">${HN[h]||h}</span>`).join("")}</div>`+
+    Object.keys(classes).flatMap(k=>["S","L"].map(side=>`<div class="hr"><div class="rl"><b>${CN[k]||classes[k]||k}</b><span><span class="pill ${side}">跟${side==="S"?"空":"多"}</span> <span class="sub n">${(cnt[k]||{})["indep_"+side+suffix]??(cnt[k]||{})["indep"+suffix]??"—"} 次</span></span></div>${H.map(h=>cell(k,side,h)).join("")}</div>`)).join("")+`</div>`}
+async function dPerf(el){const LG=await get("ledger");
+  if(!LG){el.innerHTML=`<div class="card">${empty("读不到账本",MODE==="static"?"手机版这次导出没带上账本，10 分钟后再看。":"本机账本读取失败。")}</div>`;return}
+  const H=[...(LG.horizons||[]).map(String),"follow"],pre=new Set((LG.verdict?.items||[]).map(x=>x.key)),cnt=LG.counts||{};
+  const xz=(LG.cells_ac||{}).xyz;
+  el.innerHTML=verdictCard(LG)+`<div class="card"><div class="ch"><h2>每种信号跟了会怎样 · 加密</h2><span class="sub">扣手续费、滑点、资金费后的平均净收益；颜色越深赚/亏越多（3 档）；t &lt; 2 的数字是灰的</span></div>
+  <div class="bar" style="margin-bottom:12px"><span class="sub">晚几分钟跟进</span>${seg("pd",["0","1","5","30"].map(x=>[x,x+" 分钟"]),PD)}</div>
+  ${heat(LG,LG.cells||{},H,LG.classes||{},cnt,"",pre)}
+  <div class="note">只有<b style="color:var(--gold)">金框</b>的格子是事先登记、要正式检验的；其余格子是"探索"，纯靠运气也会有几个看起来很好，不当结论。规则版本 ${esc(LG.version)}，从 ${LG.first_t?tm(LG.first_t):"—"} 开始，共登记 ${LG.n_signals} 条。</div></div>
+  <div class="card"><div class="ch"><h2>美股 / 指数 / 商品（xyz）</h2><span class="st 探索">探索</span><span class="sub">单独统计，不进预先登记的格子；成本按 xyz 手续费算</span></div>
+  ${xz&&Object.keys(xz).length?heat(LG,xz,H,LG.classes||{},cnt,"_xyz",null):empty("xyz 信号还没开始登记","规则 v1.2 起才把美股/指数/商品的开仓记进账本，攒够了这里才有数。")}</div>
+  ${MODE==="live"?`<div class="card"><div class="ch"><h2>报告</h2></div><a href="/r/report.html" target="_blank">每日体检</a> · <a href="/r/跟单模拟.html" target="_blank">按钱包看跟单模拟</a> · <a href="/r/聪明钱包名单.html" target="_blank">钱包筛子成绩单</a> · <a href="/api/ledger.csv">下载全部明细 CSV</a></div>`:""}`;
+  onSeg(el,"pd",v=>{PD=v;dPerf(el)})}
+/* ---------- ⚙ 设置 / 导入 / 说明（只有本机版） ---------- */
+const CF=[["min_account_value","本金下限（美元）"],["min_alltime_pnl","累计盈利下限（美元）"],["min_month_pnl","30 天盈利下限（美元）"],["require_active","只要近 30 天有交易的"],["exclude_mm","剔除做市/刷单"],["mm_ratio","做市判定：月成交额/本金 >"],["watch_top","自动盯评分前 N 名"],["poll_sec","持仓查询间隔（秒）"],["scan_min","排行榜重扫间隔（分钟）"],["event_min_notional","动态记录门槛（美元）"],["alert_notional","Mac 通知门槛（美元）"],["notify","开启 Mac 通知"],["xyz","监控美股/商品（xyz）"]];
+async function dCfg(el){const c=STAT.cfg||{},W=(await get("watch"))||[];
+  el.innerHTML=`<div class="card"><div class="ch"><h2>批量导入要关注的地址</h2></div><textarea id="wb" rows="5" style="width:100%" placeholder="每行一个地址，前后文字当备注；可以直接粘贴整段网页/推特文字"></textarea>
+  <div class="bar" style="margin:10px 0 8px"><span class="sub">来源</span><input id="wsrc" placeholder="如 Hyperdash / 推特-某某" size="24"><button class="b" onclick="batchW()">导入</button><span id="wbMsg" class="sub"></span><a style="margin-left:auto" href="/api/watch_export" target="_blank">导出全部关注地址</a></div>
+  <div class="sub">已手动关注 ${W.length} 个：${W.slice(0,30).map(x=>`<span class="tag">${esc(x.note||S(x.addr))} · ${esc(x.src)}</span>`).join("")}</div></div>
+  <div class="card"><div class="ch"><h2>筛选与监控参数</h2></div><div class="cfgg">${CF.filter(([k])=>k in c).map(([k,n])=>`<label><span class="sub">${n}</span><br>${typeof c[k]==="boolean"?`<input type="checkbox" id="c_${k}" ${c[k]?"checked":""} style="width:auto">`:`<input id="c_${k}" value="${esc(c[k])}">`}</label>`).join("")}</div><button class="b" onclick="saveCfg()">保存并重新扫描</button> <span class="sub">改门槛后会重新下载排行榜（十几秒）</span></div>
+  <div class="card note" style="margin-top:0"><b style="color:var(--t2)">怎么运作</b>：每 ${c.scan_min} 分钟下载 Hyperliquid 官方排行榜（约 ${STAT.total||"4.8 万"} 个账户），按门槛筛出"聪明钱"（本金够大、累计和近期都赚钱、不是做市刷单），评分前 ${c.watch_top} 名 + 你手动关注的 + 掉出前 ${c.watch_top} 不满 14 天的（掉榜续盯）+ 前 20 标的专家，每 ${c.poll_sec} 秒查一次持仓（含 xyz 交易所的美股/指数/商品），有变化就记"动态"。
+  Mac 通知：只推开仓/加仓/反手、不推掉榜续盯、同币同方向 4 小时一次、每天最多 5 条、北京 0–8 点静音。纸面账本：每条动态按预先定好的规则登记成信号，到期用 1 分钟 K 线结算（扣手续费、滑点、资金费）。</div>`}
+async function batchW(){const t=$("#wb").value;if(!t.trim())return;const r=await api("/api/watch_batch",{text:t,src:$("#wsrc").value});if(r.err)return alert(r.err);$("#wbMsg").innerHTML=`新增 ${r.added} 个，更新 ${r.updated} 个${r.nbad?`，${r.nbad} 行没找到地址`:""}`;CACHE={}}
+async function saveCfg(){const b={rescan:1};CF.forEach(([k])=>{const e=$("#c_"+k);if(e)b[k]=e.type==="checkbox"?e.checked:+e.value});await api("/api/config",b);alert("已保存，正在后台重新扫描");CACHE={}}
+boot();
+</script></body></html>
